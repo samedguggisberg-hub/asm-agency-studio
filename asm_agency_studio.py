@@ -2397,14 +2397,34 @@ with tab_portfolio:
             key="portfolio_inspect_slug",
         )
         render_db_key_panel(inspect_slug, "roster")
-        client_leads, lead_src = safe_load(
-            client_id=inspect_slug,
-            memory_type="lead_log",
-            limit=50,
-        )
-        st.caption(
-            f"Source: **{lead_src}** • Total Leads for `{inspect_slug}`: **{len(client_leads)}**"
-        )
+        @st.cache_data(ttl=120, show_spinner=False)
+        def cached_load_leads(workspace_slug: str):
+            return safe_load(
+                client_id=workspace_slug,
+                memory_type="lead_log",
+                limit=100,
+            )
+
+        c_cap, c_ref = st.columns([3, 1])
+        with c_ref:
+            if st.button("🔄 Refresh Leads", key="refresh_portfolio_leads", use_container_width=True):
+                cached_load_leads.clear()
+
+        client_leads, lead_src = cached_load_leads(inspect_slug)
+        with c_cap:
+            st.caption(
+                f"Source: **{lead_src}** • Total Leads for `{inspect_slug}`: **{len(client_leads)}** (cached 2m)"
+            )
+
+        if client_leads:
+            channel_counts = {}
+            for raw_entry in client_leads:
+                txt = str(raw_entry)
+                m = re.search(r"utm_source=([a-zA-Z0-9_-]+)|Channel:\s*([a-zA-Z0-9_-]+)|via\s+([a-zA-Z0-9_-]+)", txt, re.I)
+                ch = next((g for g in m.groups() if g), "direct_storefront").lower() if m else "direct_storefront"
+                channel_counts[ch] = channel_counts.get(ch, 0) + 1
+            st.markdown("##### 📈 Channel ROI & Lead Attribution")
+            st.bar_chart(channel_counts, use_container_width=True)
         if client_leads:
             for l_idx, lead_item in enumerate(client_leads, start=1):
                 with st.container(border=True):
