@@ -1,5 +1,5 @@
 # ASM DigPro — Complete System & Step-by-Step User Manual
-**Last Synced:** 2026-12-02 11:58 (Single Source of Truth — GitHub + ZIP + Google Drive)
+**Last Synced:** 2026-12-02 12:01 (Single Source of Truth — GitHub + ZIP + Google Drive)
 
 ---
 
