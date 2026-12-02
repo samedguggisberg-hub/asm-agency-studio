@@ -1,0 +1,527 @@
+import datetime
+import hashlib
+import hmac
+import html
+import os
+import re
+import time
+from urllib.parse import quote, urlunsplit
+import pandas as pd
+import requests
+import streamlit as st
+
+st.set_page_config(page_title="Kumasi Care Pharmacy & Mart \u2014 AI Concierge & Sales Suite", page_icon="🚀", layout="wide")
+
+from cloud_memory import load_shared_memory, save_shared_memory
+
+try:
+    from cloud_memory import holds_secret_key
+except ImportError:  # an older cloud_memory.py without the check
+    def holds_secret_key():
+        return False
+
+from global_booking import (
+    normalize_international_phone,
+    render_global_confirmation_actions,
+    send_owner_email_alert,
+)
+
+CLIENT_ID = "kumasi_care_pharmacy_mart"
+BUSINESS_NAME = "Kumasi Care Pharmacy & Mart"
+INDUSTRY = "Retail Pharmacy & Healthcare BI"
+LOCATION = "Adum, Kumasi, Ghana"
+BUSINESS_WHATSAPP = "233554044168"
+OWNER_EMAIL = "samedguggisberg@gmail.com"
+SERVICES_INFO = "*   **Prescription Refill & OTC Medicine**: From GHS 20\n*   **Blood Pressure & Malaria Rapid Test**: GHS 35\n*   **Skincare & Wellness Consultation**: GHS 50\n*   **Same-Day Kumasi Rider Delivery**: GHS 25\n*   **Operating Hours**: Monday \u2013 Saturday, 8:00 AM \u2013 9:00 PM"
+CONVERSION_GOAL = "Recommend Product & WhatsApp Order Handoff"
+ACCENT_COLOR = "#0d9488"
+STAFF_PIN_SALT = "c7f5651e374e2753"
+STAFF_PIN_HASH = "d580fdaafe4af728eb102c7b8c6048ddbff9902029c2e7a7d765df040ba1784b"
+CLIENT_URL = ""
+WHITE_LABEL = False
+
+
+def get_secret(name, default=""):
+    val = os.environ.get(name, "").strip()
+    if val:
+        return val
+    try:
+        return str(st.secrets.get(name, default)).strip()
+    except Exception:
+        return default
+
+
+def call_groq_chat(system_prompt, messages, temperature=0.35, max_tokens=700):
+    groq_key = get_secret("GROQ_API_KEY")
+    if not groq_key:
+        return None
+    chat_url = GROQ_CHAT_URL
+    headers = {"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"}
+    for m_name in GROQ_MODELS:
+        try:
+            res = requests.post(
+                chat_url,
+                headers=headers,
+                json={
+                    "model": m_name,
+                    "messages": [{"role": "system", "content": system_prompt}] + messages,
+                    "temperature": temperature,
+                    "max_tokens": max_tokens,
+                },
+                timeout=30,
+            )
+            if res.status_code == 200:
+                choices = res.json().get("choices") or []
+                first = next(iter(choices), {})
+                text = str(first.get("message", {}).get("content", "")).strip()
+                if text:
+                    return text
+        except Exception:
+            continue
+    return None
+
+
+GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_MODELS = [
+    m.strip()
+    for m in (get_secret("GROQ_MODELS") or "llama-3.1-8b-instant,llama-3.3-70b-versatile").split(",")
+    if m.strip()
+]
+RATE_LIMIT_REPLY = (
+    "We are getting a lot of messages right now. Please use the booking form or WhatsApp "
+    "and the team will help you directly."
+)
+PIN_MAX_FAILS = 5
+PIN_WINDOW_SECONDS = 300
+
+
+def pin_matches(entered):
+    # A deployment secret named <CLIENT_ID>_PIN (plain text) overrides the PIN built into this file.
+    entered_bytes = str(entered).encode("utf-8")
+    override = get_secret(f"{CLIENT_ID.upper()}_PIN")
+    if override:
+        return hmac.compare_digest(entered_bytes, override.encode("utf-8"))
+    digest = hashlib.pbkdf2_hmac("sha256", entered_bytes, STAFF_PIN_SALT.encode("utf-8"), 200_000).hex()
+    return hmac.compare_digest(digest.encode("ascii"), STAFF_PIN_HASH.encode("ascii"))
+
+
+@st.cache_resource
+def _login_fail_log():
+    # Wrong-PIN times, shared by every visitor of this running app.
+    return []
+
+
+def login_lock_remaining():
+    now = time.time()
+    log = _login_fail_log()
+    log[:] = [t for t in log if now - t < PIN_WINDOW_SECONDS]
+    if len(log) >= PIN_MAX_FAILS:
+        return int(PIN_WINDOW_SECONDS - (now - log[0])) + 1
+    return 0
+
+
+def record_login_failure(attempt):
+    # The same wrong text, left in the box while the page reruns, counts once.
+    if st.session_state.get("_last_bad_pin") != attempt:
+        st.session_state["_last_bad_pin"] = attempt
+        _login_fail_log().append(time.time())
+
+
+@st.cache_resource
+def _rate_log():
+    return {}
+
+
+def allow_action(name, session_limit, shared_limit, window_seconds):
+    # Counts actions per visitor session and across all visitors. A determined attacker can open
+    # many sessions, so the shared limit is the real cap on AI cost and owner emails.
+    now = time.time()
+    key = "_rl_" + name
+    mine = [t for t in st.session_state.get(key, []) if now - t < window_seconds]
+    shared = _rate_log().setdefault(name, [])
+    shared[:] = [t for t in shared if now - t < window_seconds]
+    if len(mine) >= session_limit or len(shared) >= shared_limit:
+        st.session_state[key] = mine
+        return False
+    mine.append(now)
+    shared.append(now)
+    st.session_state[key] = mine
+    return True
+
+
+def save_memory(client_id, memory_type, content):
+    try:
+        result = save_shared_memory(client_id, memory_type, content)
+    except Exception as error:
+        return False, f"Could not save ({type(error).__name__})."
+    if isinstance(result, tuple) and len(result) == 2:
+        return bool(result[0]), str(result[1])
+    return bool(result), str(result)
+
+
+PUBLIC_MEMORY_TYPE = "faq_or_price_update"
+
+
+def load_public_memories(client_id, limit):
+    # Only owner-approved FAQ and price notes reach the AI and the public page.
+    # Bookings (lead_log) and spreadsheet insights (analyst_log) are never loaded here.
+    try:
+        items, source = load_shared_memory(
+            client_id=client_id, memory_type=PUBLIC_MEMORY_TYPE, limit=limit
+        )
+        return [str(x) for x in (items or [])], str(source)
+    except Exception as error:
+        return [], f"unavailable ({type(error).__name__})"
+
+
+def ask_concierge(messages, live_updates):
+    updates_block = "\n".join(f"- {u}" for u in live_updates) if live_updates else "- Standard hours and pricing apply."
+    system_prompt = (
+        f"You are the friendly, professional AI concierge for {BUSINESS_NAME} ({INDUSTRY}) in {LOCATION}.\n"
+        f"Services, Prices & Hours:\n{SERVICES_INFO}\n\n"
+        f"Live Business Updates & FAQs:\n{updates_block}\n\n"
+        f"Primary Goal: {CONVERSION_GOAL}. Answer directly using only the prices and details above, "
+        "and encourage visitors to use the booking form on the right to lock in their slot.\n"
+        "Rules: You are an automated assistant. If the answer is not in the details above, say you are not sure "
+        "and suggest contacting the business. Never invent prices, hours or availability. Do not give medical, "
+        "legal or financial advice. Never share information about other customers or bookings."
+    )
+    ai_reply = call_groq_chat(system_prompt, messages, temperature=0.4, max_tokens=600)
+    if ai_reply:
+        return ai_reply
+    last_q = str(messages[-1].get("content", "")).lower() if messages else ""
+    matched = [
+        line.strip()
+        for line in SERVICES_INFO.splitlines()
+        if any(w in line.lower() for w in last_q.split() if len(w) > 3)
+    ]
+    if matched:
+        return "Yes! Here are our matching details:\n" + "\n".join(matched)
+    return f"Thank you for reaching out to {BUSINESS_NAME}!\n{SERVICES_INFO}\n\nComplete the booking form to schedule."
+
+
+def analyze_with_ai(summary_text, user_question, business_notes):
+    sys_msg = (
+        f"You are the dedicated AI Data & Chart Analyst for {BUSINESS_NAME} ({INDUSTRY}) in {LOCATION}.\n"
+        f"Business Context:\n{SERVICES_INFO}\n\n"
+        f"Live Agency/Client Notes:\n{business_notes}\n\n"
+        "Give clear, concise insights using bullet points and exact numbers from the spreadsheet summary. "
+        "Use only numbers that appear in the summary, and say when something cannot be determined from it."
+    )
+    ai_insight = call_groq_chat(
+        sys_msg,
+        [{"role": "user", "content": f"Spreadsheet Summary:\n{summary_text}\n\nQuestion: {user_question}"}],
+        temperature=0.2,
+        max_tokens=700,
+    )
+    return ai_insight or "Add GROQ_API_KEY in .streamlit/secrets.toml to enable AI text insights."
+
+client_link_html = (
+    f' &bull; <a href="{html.escape(CLIENT_URL, quote=True)}" target="_blank" '
+    'style="color:#ffffff; text-decoration:underline; font-weight:600;">🌐 Official Page</a>'
+    if CLIENT_URL
+    else ""
+)
+
+st.markdown(
+    "<style>"
+    "#MainMenu {visibility: hidden;}"
+    "header[data-testid='stHeader'] {background: transparent;}"
+    "footer {visibility: hidden;}"
+    f".asm-hero {{padding: 24px 28px; border-radius: 16px; color: #ffffff; margin-bottom: 18px; background: linear-gradient(125deg, #0f172a 0%, #1e293b 45%, {ACCENT_COLOR} 100%);}}"
+    ".asm-footer {margin-top: 36px; padding: 16px 0; border-top: 1px solid rgba(148, 163, 184, 0.22); text-align: center; font-size: 13px; color: #64748b;}"
+    f".asm-footer a {{color: {ACCENT_COLOR}; text-decoration: none; font-weight: 600; margin: 0 8px;}}"
+    "</style>"
+    '<div class="asm-hero">'
+    f'<p style="margin:0; font-size:12px; font-weight:700;">🚀 PRO BUSINESS SUITE &bull; {html.escape(INDUSTRY.upper())}</p>'
+    f'<h1 style="margin:8px 0 4px; font-size:28px; color:#ffffff;">{html.escape(BUSINESS_NAME)}</h1>'
+    f'<p style="margin:0; font-size:14.5px; color:#e2e8f0;">📍 {html.escape(LOCATION)}{client_link_html} &bull; AI Customer Concierge &amp; Sales Analytics</p>'
+    "</div>",
+    unsafe_allow_html=True,
+)
+
+owner_pin_entered = str(st.session_state.get("owner_portal_pin", "") or "")
+owner_ok = False
+owner_msg = ""
+if owner_pin_entered:
+    wait_seconds = login_lock_remaining()
+    if wait_seconds:
+        owner_msg = f"Too many wrong PIN attempts. Try again in about {wait_seconds} seconds."
+    elif pin_matches(owner_pin_entered):
+        owner_ok = True
+    else:
+        owner_msg = "Incorrect Staff PIN."
+        record_login_failure(owner_pin_entered)
+
+live_memories, mem_source = load_public_memories(CLIENT_ID, 15)
+notes_block = "\n".join(f"- {n}" for n in live_memories) if live_memories else "- None"
+
+tab_public, tab_analytics, tab_owner = st.tabs(
+    [
+        f"💬 Concierge & {CONVERSION_GOAL}",
+        "📊 Sales & Chart Analytics Studio",
+        "🔐 Receptionist & Owner Portal",
+    ]
+)
+
+with tab_public:
+    col_chat, col_form = st.columns([1.3, 1])
+    with col_chat:
+        h_title, h_clear = st.columns([3, 1])
+        h_title.subheader("💬 Ask Our Virtual Concierge")
+        if h_clear.button("🗑️ Clear", key="clear_chat_btn", use_container_width=True):
+            st.session_state["chat_history"] = [
+                {"role": "assistant", "content": f"Welcome to {BUSINESS_NAME}! How can I help you today?"}
+            ]
+            st.rerun()
+        st.caption(f"Live knowledge synced from: {mem_source}")
+
+        q1, q2, q3 = st.columns(3)
+        quick_prompt = None
+        if q1.button("💰 Services & Prices", use_container_width=True):
+            quick_prompt = "What services do you offer and what are your prices?"
+        if q2.button("🕒 Hours & Location", use_container_width=True):
+            quick_prompt = "What are your opening hours and exact location?"
+        if q3.button("📅 How to Book", use_container_width=True):
+            quick_prompt = "How do I book an appointment?"
+
+        st.session_state.setdefault(
+            "chat_history",
+            [{"role": "assistant", "content": f"Welcome to {BUSINESS_NAME}! How can I help you today?"}],
+        )
+        box = st.container(height=340)
+        with box:
+            for m in st.session_state["chat_history"]:
+                icon = "🤖" if m["role"] == "assistant" else "👤"
+                st.chat_message(m["role"], avatar=icon).write(m["content"])
+
+        typed_prompt = st.chat_input("Ask about services, prices, or availability...")
+        active_prompt = typed_prompt or quick_prompt
+        active_prompt = active_prompt[:500] if active_prompt else active_prompt
+        if active_prompt:
+            st.session_state["chat_history"].append({"role": "user", "content": active_prompt})
+            with box:
+                st.chat_message("user", avatar="👤").write(active_prompt)
+                with st.chat_message("assistant", avatar="🤖"):
+                    with st.spinner("Checking details..."):
+                        if allow_action("chat", 30, 300, 3600):
+                            reply = ask_concierge(st.session_state["chat_history"][-8:], live_memories)
+                        else:
+                            reply = RATE_LIMIT_REPLY
+                        st.write(reply)
+            st.session_state["chat_history"].append({"role": "assistant", "content": reply})
+
+        wa_clean = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
+        if wa_clean:
+            direct_wa = urlunsplit(
+                ("https", "wa.me", "/" + wa_clean, "text=" + quote(f"Hello {BUSINESS_NAME}, I have a question from your website."), "")
+            )
+            st.link_button("📲 Prefer WhatsApp? Chat With Us Directly", direct_wa, use_container_width=True)
+
+    with col_form:
+        st.subheader(f"📅 {CONVERSION_GOAL}")
+        with st.container(border=True):
+            st.markdown("**Services & Hours**")
+            st.text(SERVICES_INFO)
+
+        st.caption(f"Your details are used only to respond to this request. Contact {BUSINESS_NAME} to ask for them to be removed.")
+        with st.form("booking_form", clear_on_submit=False):
+            cust_name = st.text_input("Full Name", max_chars=80)
+            cust_phone = st.text_input("International Phone / WhatsApp (e.g. 055... or +44...)", max_chars=30)
+            pref_date = st.date_input("Preferred Date", value=datetime.date.today() + datetime.timedelta(days=1), min_value=datetime.date.today())
+            pref_time = st.time_input("Preferred Time", value=datetime.time(10, 0))
+            details = st.text_area("Service & Notes", height=90, max_chars=500)
+            consent = st.checkbox(f"I agree that {BUSINESS_NAME} may store my name and phone number to respond to this request.", key="booking_consent")
+            submitted = st.form_submit_button("✅ Confirm & Continue", use_container_width=True)
+
+        if submitted:
+            phone_digits = re.sub(r"\D", "", cust_phone)
+            if not cust_name.strip() or not cust_phone.strip():
+                st.warning("Please enter your full name and phone number.")
+            elif not 8 <= len(phone_digits) <= 15:
+                st.warning("Please enter a valid phone number, for example 0241234567 or +447700900077.")
+            elif not consent:
+                st.warning("Please tick the consent box so we can store your details and reply.")
+            elif not allow_action("booking", 3, 40, 3600):
+                st.warning("Too many requests right now. Please contact us on WhatsApp instead.")
+            else:
+                intl_phone = normalize_international_phone(cust_phone, default_country_code="233")
+                formatted_phone = f"+{intl_phone}" if intl_phone else cust_phone.strip()
+                appt_dt = datetime.datetime.combine(pref_date, pref_time)
+                summary_text = (
+                    f"Name: {cust_name.strip()} | Phone: {formatted_phone} | "
+                    f"Date: {appt_dt.strftime('%Y-%m-%d %H:%M')} | Details: {details.strip() or 'General inquiry'}"
+                )
+                ok, backend_msg = save_memory(CLIENT_ID, "lead_log", summary_text)
+                if ok:
+                    st.success(f"Request saved ({backend_msg})!")
+                else:
+                    st.error(f"Could not save lead: {backend_msg}")
+                try:
+                    send_owner_email_alert(
+                        owner_email=OWNER_EMAIL,
+                        subject=f"New Request: {cust_name.strip()} — {BUSINESS_NAME}",
+                        body_text=summary_text,
+                    )
+                except Exception as error:
+                    print(f"Owner alert failed: {type(error).__name__}")
+                try:
+                    render_global_confirmation_actions(
+                        business_name=BUSINESS_NAME,
+                        business_whatsapp=BUSINESS_WHATSAPP,
+                        location=LOCATION,
+                        customer_name=cust_name.strip(),
+                        customer_phone=formatted_phone,
+                        service_summary=details.strip() or CONVERSION_GOAL,
+                        appointment_dt=appt_dt,
+                    )
+                except Exception as error:
+                    print(f"Confirmation actions failed: {type(error).__name__}")
+                    st.info("Your request was received. The business will contact you.")
+
+with tab_analytics:
+    if not owner_ok:
+        st.info("🔐 The sales analytics studio is private. Enter the staff PIN in the Receptionist & Owner Portal tab to unlock it.")
+    else:
+        st.subheader("📊 Sales & Operations Chart Studio")
+        up_col, sample_col = st.columns([2, 1])
+        with up_col:
+            uploaded = st.file_uploader("Upload CSV or Excel (.xlsx) Report:", type=["csv", "xlsx"])
+        with sample_col:
+            sample_csv = (
+                "Date,Branch,Product,Units_Sold,Revenue_GHS\n"
+                "2026-11-01,Adum,Vitamin C Pack,45,1350\n"
+                "2026-11-02,Ahodwo,Pain Relief Gel,30,1200\n"
+                "2026-11-03,Adum,First Aid Kit,18,2700\n"
+                "2026-11-04,Bantama,Blood Pressure Monitor,12,4200\n"
+                "2026-11-05,Ahodwo,Vitamin C Pack,52,1560\n"
+            )
+            st.write("")
+            st.download_button("📥 Download Sample Sales CSV", data=sample_csv.encode("utf-8"), file_name="sample_business_sales.csv", mime="text/csv", use_container_width=True)
+
+        if uploaded:
+            try:
+                df = pd.read_csv(uploaded) if uploaded.name.lower().endswith(".csv") else pd.read_excel(uploaded)
+            except Exception as read_err:
+                st.error(f"Could not read file: {read_err}")
+                df = pd.DataFrame()
+
+            if not df.empty:
+                all_cols = df.columns.tolist()
+                num_cols = df.select_dtypes(include="number").columns.tolist()
+                c_x, c_y, c_type = st.columns(3)
+                x_col = c_x.selectbox("Category / Date (X-Axis):", all_cols)
+                y_col = c_y.selectbox("Metric / Value (Y-Axis):", num_cols if num_cols else all_cols)
+                chart_type = c_type.selectbox("Chart Type:", ["Bar Chart", "Line Chart", "Area Chart"])
+
+                k1, k2, k3, k4 = st.columns(4)
+                k1.metric("📄 Total Records", f"{len(df):,}")
+                if num_cols and y_col in num_cols:
+                    total_val = df[y_col].sum()
+                    avg_val = df[y_col].mean()
+                    grouped_series = df.groupby(x_col)[y_col].sum()
+                    top_cat = str(grouped_series.idxmax()) if not grouped_series.empty else "N/A"
+                    k2.metric(f"💰 Total {y_col}", f"{total_val:,.2f}")
+                    k3.metric(f"📊 Average {y_col}", f"{avg_val:,.2f}")
+                    k4.metric(f"🏆 Top {x_col}", top_cat[:24])
+                    chart_df = df.groupby(x_col, as_index=False)[y_col].sum().set_index(x_col)
+                    if chart_type == "Bar Chart":
+                        st.bar_chart(chart_df, use_container_width=True)
+                    elif chart_type == "Line Chart":
+                        st.line_chart(chart_df, use_container_width=True)
+                    else:
+                        st.area_chart(chart_df, use_container_width=True)
+                else:
+                    k2.metric("🔢 Columns", len(all_cols))
+                    k3.metric("🏷️ Unique Categories", df[x_col].nunique())
+                    k4.metric("📁 File", uploaded.name[:20])
+                    st.bar_chart(df[x_col].value_counts().rename_axis(x_col).to_frame("Count"), use_container_width=True)
+
+                st.markdown("#### 🤖 Ask AI Executive Analyst")
+                q_cols = st.columns(3)
+                preset_q = None
+                if q_cols[0].button("🔍 Key Trends & Summary", use_container_width=True):
+                    preset_q = "Summarize the top 3 key trends, highest performers, and lowest performers in this dataset."
+                if q_cols[1].button("💡 Revenue / Growth Ideas", use_container_width=True):
+                    preset_q = "Based on these numbers, what 3 practical actions can improve performance?"
+                if q_cols[2].button("⚠️ Spot Anomalies", use_container_width=True):
+                    preset_q = "Are there any unusual spikes, drops, or missing values I should investigate?"
+
+                custom_q = st.text_input("Or ask a custom question about your spreadsheet:")
+                active_q = custom_q.strip() or preset_q
+                if active_q:
+                    stats_context = (
+                        f"Columns: {all_cols}\nRow count: {len(df)}\n"
+                        f"Numeric summary:\n{df.describe(include='all').to_string()[:2500]}\n\n"
+                        f"Top grouped totals ({y_col} by {x_col}):\n"
+                        f"{df.groupby(x_col)[y_col].sum().head(15).to_string() if (num_cols and y_col in num_cols) else df[x_col].value_counts().head(15).to_string()}"
+                    )
+                    with st.spinner("Analyzing spreadsheet..."):
+                        insight = (
+                analyze_with_ai(stats_context, active_q, notes_block)
+                if allow_action("analysis", 20, 100, 3600)
+                else "Too many analysis requests right now. Please try again later."
+            )
+                    with st.container(border=True):
+                        st.markdown(insight)
+                    wa_digits = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
+                    if wa_digits:
+                        wa_summary_url = urlunsplit(("https", "wa.me", "/" + wa_digits, "text=" + quote(f"📊 {BUSINESS_NAME} AI Report:\n{insight[:700]}"), ""))
+                        st.link_button("📲 Share Executive Summary on WhatsApp", wa_summary_url)
+                    save_memory(CLIENT_ID, "analyst_log", f"File: {uploaded.name} | Q: {active_q[:120]} -> {insight[:240]}")
+
+                with st.expander("📋 Preview Raw Spreadsheet Rows", expanded=False):
+                    st.dataframe(df, use_container_width=True)
+        else:
+            st.info("Upload a CSV or Excel file above to view live KPIs, charts, and AI executive insights.")
+
+with tab_owner:
+    st.subheader(f"📋 {BUSINESS_NAME} — Receptionist & Owner Portal")
+    st.text_input("Enter Staff / Owner PIN:", type="password", key="owner_portal_pin")
+    if owner_pin_entered:
+        if owner_ok:
+            if holds_secret_key():
+                st.warning("⚠️ This app is using the database MASTER key. That is fine on your own laptop for testing, but never deploy it for a client this way. Use the public key plus the client token made in the studio (see README.md).")
+            leads, source = load_shared_memory(client_id=CLIENT_ID, memory_type="lead_log", limit=100)
+            m1, m2 = st.columns(2)
+            m1.metric("📅 Total Bookings", len(leads))
+            m2.metric("☁️ Live Sync Source", source)
+            if leads:
+                for idx, entry in enumerate(leads, start=1):
+                    text_entry = str(entry)
+                    phone_match = re.search(r"\+?\d{10,15}", text_entry)
+                    cust_digits = re.sub(r"\D", "", phone_match.group(0)) if phone_match else ""
+                    with st.container(border=True):
+                        c_info, c_act = st.columns([3, 1])
+                        with c_info:
+                            st.markdown(f"**Booking #{idx}**")
+                            st.write(text_entry)
+                        with c_act:
+                            if cust_digits:
+                                reply_msg = quote(f"Hello! This is {BUSINESS_NAME} confirming your request ({text_entry}).")
+                                reply_url = urlunsplit(("https", "wa.me", "/" + cust_digits, "text=" + reply_msg, ""))
+                                st.link_button("💬 Reply on WhatsApp", reply_url, use_container_width=True)
+                safe_rows = []
+                for i, x in enumerate(leads, start=1):
+                    cell = str(x).replace('"', "'")
+                    if cell.startswith(("=", "+", "-", "@")):
+                        cell = "'" + cell
+                    safe_rows.append(f'{i},"{cell}"')
+                csv_data = "Booking_Number,Details\n" + "\n".join(safe_rows)
+                st.download_button("⬇️ Export Bookings (CSV / Excel)", data=csv_data.encode("utf-8"), file_name=f"{CLIENT_ID}_bookings.csv", mime="text/csv")
+            else:
+                st.info("No bookings recorded yet.")
+        else:
+            st.error(owner_msg or "Incorrect Staff PIN.")
+
+if WHITE_LABEL:
+    footer_html = f'<div class="asm-footer">&copy; {html.escape(BUSINESS_NAME)} &bull; All Rights Reserved</div>'
+else:
+    footer_html = (
+        '<div class="asm-footer">'
+        'Powered by <strong>ASM DigPro AI (Ghana)</strong> &bull; '
+        '<a href="https://' + 'x.com/M_Abdul_Somed" target="_blank">X (Twitter)</a> &bull; '
+        '<a href="https://' + 'selar.com/m/M_Abdul_Somed" target="_blank">Selar Store</a>'
+        '</div>'
+    )
+st.markdown(footer_html, unsafe_allow_html=True)

@@ -1,22 +1,24 @@
-# 🏢 ASM Agency Studio — Client Leads & Delivery Operations
+# 🏢 ASM Agency Studio — Client AI Agent Builder & Live Analytics
 
-A full-stack Streamlit workspace for managing custom spreadsheet, web, and AI automation client inquiries, proposals, and project milestones.
+**Live Studio App:** https://streamlit.app  
+**Live Storefront:** https://samedguggisberg-hub.github.io/asm-digpro-store/  
+**AI Growth Agent:** https://streamlit.app  
+**Last Synced:** 2026-12-02 11:37
 
 ---
 
-## ✨ Key Capabilities
-- **Client Lead Intake & Pipeline:** Captures custom template and AI automation requests with budget tracking (`GHS` / `USD`) and status updates (`New`, `In Progress`, `Completed`).
-- **Project & Deliverable Tracker:** Tracks client deliverables, deadlines, payment status, and completion progress (`0–100%`).
-- **Cloud Sync (`Google Sheets` + `Supabase`):** Syncs records cleanly with `Agency Leads` / `Agency Projects` tabs in Google Sheets and `agency_leads` / `agency_projects` tables in Supabase.
-- **Self-Healing Diagnostics (`🩺 Auto-Debug & Health`):** One-click sidebar check that validates API keys, repairs Row 1 sheet headers automatically, and tests Supabase REST connectivity.
+## 📂 Repository View & Project Structure
 
-## 🚀 Local Setup & Run
-```bash
-pip install -r requirements.txt
-streamlit run asm_agency_studio.py
-```
+| File / Folder | Role | Path |
+| :--- | :--- | :--- |
+| `asm_agency_studio.py` | Main Agency Studio app (Agent Builder, Cloud Memory, Safe Upgrader, Channel ROI Analytics) | `asm_agency_studio.py` |
+| `cloud_memory.py` | Shared Supabase, MySQL & Google Sheets connector | `cloud_memory.py` |
+| `global_booking.py` | Global appointment & order confirmation helper for client agents | `global_booking.py` |
+| `ASM_DigPro_Step_By_Step_Guide.md` | Complete step-by-step user manual for all apps | `ASM_DigPro_Step_By_Step_Guide.md` |
+| `kumasi_care_pharmacy_mart_agent.py` | Client Demo AI Agent | `client_demos/kumasi_care_pharmacy_mart_agent.py` |
 
-## 🔐 Required Secrets (`.streamlit/secrets.toml`)
-- `GROQ_API_KEY`
-- `GOOGLE_SHEET_ID` & `[gcp_service_account]`
-- `SUPABASE_URL` & `SUPABASE_KEY`
+---
+
+## 🚀 Zero-Anomaly Sync Workflow
+1. Save any newly generated client agent `.py` file inside `client_demos/`.
+2. Run `python C:\Users\LENOVO\sync_all_backups.py` to update GitHub, the Step-by-Step Guide, and your Google Drive ZIP backup simultaneously.
