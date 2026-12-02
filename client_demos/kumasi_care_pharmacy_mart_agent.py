@@ -15,6 +15,28 @@ st.set_page_config(page_title="Kumasi Care Pharmacy & Mart \u2014 AI Concierge &
 st.markdown(
     """
     <style>
+    /* === ASM_FORCE_CENTER_FIX === */
+    html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    [data-testid="stMainBlockContainer"], section[data-testid="stMain"] > div.block-container, .block-container {
+        width: 100% !important;
+        max-width: 1280px !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        padding: 1.5rem 2rem 3rem 2rem !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+st.markdown(
+    """
+    <style>
     div[data-testid="stVerticalBlockBorderWrapper"] {
         background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(17, 24, 39, 0.98) 100%) !important;
         border: 1px solid rgba(20, 184, 166, 0.32) !important;
