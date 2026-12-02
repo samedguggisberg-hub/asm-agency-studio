@@ -1,3 +1,5 @@
+from browser_port_router import ensure_browser_port
+ensure_browser_port(__file__)
 import hashlib
 import hmac
 import io
