@@ -45,7 +45,17 @@ st.markdown(
         border: 1px solid rgba(20, 184, 166, 0.45) !important;
         background: rgba(15, 23, 42, 0.95) !important;
     }
-    </style>
+    
+/* === Full-Width Centered Container === */
+section[data-testid="stMain"] .block-container {
+    max-width: 1260px !important;
+    padding-top: 1.5rem !important;
+    padding-left: 2rem !important;
+    padding-right: 2rem !important;
+    margin: 0 auto !important;
+}
+
+</style>
     """,
     unsafe_allow_html=True,
 )

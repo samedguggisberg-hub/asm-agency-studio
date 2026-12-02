@@ -108,6 +108,16 @@ div[data-testid="stChatInput"] > div {
     box-shadow: 0 4px 18px rgba(13, 148, 136, 0.15) !important;
 }
 
+
+/* === Full-Width Centered Container === */
+section[data-testid="stMain"] .block-container {
+    max-width: 1260px !important;
+    padding-top: 1.5rem !important;
+    padding-left: 2rem !important;
+    padding-right: 2rem !important;
+    margin: 0 auto !important;
+}
+
 </style>
     """,
     unsafe_allow_html=True,
