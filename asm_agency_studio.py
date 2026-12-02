@@ -63,7 +63,52 @@ st.markdown(
         font-weight: 600;
         margin: 0 8px;
     }
-    </style>
+    
+/* === ASM Modern SaaS Chatbot Interface === */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(17, 24, 39, 0.98) 100%) !important;
+    border: 1px solid rgba(20, 184, 166, 0.28) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35) !important;
+    padding: 1rem 1.15rem !important;
+}
+div[data-testid="stChatMessage"] {
+    background: rgba(30, 41, 59, 0.65) !important;
+    border: 1px solid rgba(148, 163, 184, 0.16) !important;
+    border-radius: 16px !important;
+    padding: 0.85rem 1rem !important;
+    margin-bottom: 0.65rem !important;
+    backdrop-filter: blur(8px);
+}
+div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) {
+    background: linear-gradient(135deg, rgba(13, 148, 136, 0.24), rgba(15, 118, 110, 0.18)) !important;
+    border-color: rgba(20, 184, 166, 0.45) !important;
+    margin-left: 1.5rem !important;
+}
+div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {
+    margin-right: 1.5rem !important;
+}
+div[data-testid="column"] button[kind="secondary"] {
+    border-radius: 999px !important;
+    border: 1px solid rgba(20, 184, 166, 0.38) !important;
+    background: rgba(13, 148, 136, 0.12) !important;
+    color: #ccfbf1 !important;
+    font-weight: 500 !important;
+    transition: all 0.18s ease !important;
+}
+div[data-testid="column"] button[kind="secondary"]:hover {
+    background: rgba(13, 148, 136, 0.28) !important;
+    border-color: #2dd4bf !important;
+    transform: translateY(-1px);
+}
+div[data-testid="stChatInput"] > div {
+    border-radius: 999px !important;
+    border: 1px solid rgba(20, 184, 166, 0.45) !important;
+    background: rgba(15, 23, 42, 0.95) !important;
+    box-shadow: 0 4px 18px rgba(13, 148, 136, 0.15) !important;
+}
+
+</style>
     """,
     unsafe_allow_html=True,
 )
@@ -841,7 +886,52 @@ st.markdown(
     f".asm-hero {{padding: 24px 28px; border-radius: 16px; color: #ffffff; margin-bottom: 18px; background: linear-gradient(125deg, #0f172a 0%, #1e293b 45%, {ACCENT_COLOR} 100%);}}"
     ".asm-footer {margin-top: 36px; padding: 16px 0; border-top: 1px solid rgba(148, 163, 184, 0.22); text-align: center; font-size: 13px; color: #64748b;}"
     f".asm-footer a {{color: {ACCENT_COLOR}; text-decoration: none; font-weight: 600; margin: 0 8px;}}"
-    "</style>"
+    "
+/* === ASM Modern SaaS Chatbot Interface === */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(17, 24, 39, 0.98) 100%) !important;
+    border: 1px solid rgba(20, 184, 166, 0.28) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35) !important;
+    padding: 1rem 1.15rem !important;
+}
+div[data-testid="stChatMessage"] {
+    background: rgba(30, 41, 59, 0.65) !important;
+    border: 1px solid rgba(148, 163, 184, 0.16) !important;
+    border-radius: 16px !important;
+    padding: 0.85rem 1rem !important;
+    margin-bottom: 0.65rem !important;
+    backdrop-filter: blur(8px);
+}
+div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) {
+    background: linear-gradient(135deg, rgba(13, 148, 136, 0.24), rgba(15, 118, 110, 0.18)) !important;
+    border-color: rgba(20, 184, 166, 0.45) !important;
+    margin-left: 1.5rem !important;
+}
+div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {
+    margin-right: 1.5rem !important;
+}
+div[data-testid="column"] button[kind="secondary"] {
+    border-radius: 999px !important;
+    border: 1px solid rgba(20, 184, 166, 0.38) !important;
+    background: rgba(13, 148, 136, 0.12) !important;
+    color: #ccfbf1 !important;
+    font-weight: 500 !important;
+    transition: all 0.18s ease !important;
+}
+div[data-testid="column"] button[kind="secondary"]:hover {
+    background: rgba(13, 148, 136, 0.28) !important;
+    border-color: #2dd4bf !important;
+    transform: translateY(-1px);
+}
+div[data-testid="stChatInput"] > div {
+    border-radius: 999px !important;
+    border: 1px solid rgba(20, 184, 166, 0.45) !important;
+    background: rgba(15, 23, 42, 0.95) !important;
+    box-shadow: 0 4px 18px rgba(13, 148, 136, 0.15) !important;
+}
+
+</style>"
     '<div class="asm-hero">'
     f'<p style="margin:0; font-size:12px; font-weight:700;">🟢 AI CONCIERGE &bull; {html.escape(INDUSTRY.upper())}</p>'
     f'<h1 style="margin:8px 0 4px; font-size:28px; color:#ffffff;">{html.escape(BUSINESS_NAME)}</h1>'
@@ -1268,7 +1358,52 @@ st.markdown(
     f".asm-hero {{padding: 24px 28px; border-radius: 16px; color: #ffffff; margin-bottom: 18px; background: linear-gradient(125deg, #0f172a 0%, #1e293b 45%, {ACCENT_COLOR} 100%);}}"
     ".asm-footer {margin-top: 36px; padding: 16px 0; border-top: 1px solid rgba(148, 163, 184, 0.22); text-align: center; font-size: 13px; color: #64748b;}"
     f".asm-footer a {{color: {ACCENT_COLOR}; text-decoration: none; font-weight: 600; margin: 0 8px;}}"
-    "</style>"
+    "
+/* === ASM Modern SaaS Chatbot Interface === */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(17, 24, 39, 0.98) 100%) !important;
+    border: 1px solid rgba(20, 184, 166, 0.28) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35) !important;
+    padding: 1rem 1.15rem !important;
+}
+div[data-testid="stChatMessage"] {
+    background: rgba(30, 41, 59, 0.65) !important;
+    border: 1px solid rgba(148, 163, 184, 0.16) !important;
+    border-radius: 16px !important;
+    padding: 0.85rem 1rem !important;
+    margin-bottom: 0.65rem !important;
+    backdrop-filter: blur(8px);
+}
+div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) {
+    background: linear-gradient(135deg, rgba(13, 148, 136, 0.24), rgba(15, 118, 110, 0.18)) !important;
+    border-color: rgba(20, 184, 166, 0.45) !important;
+    margin-left: 1.5rem !important;
+}
+div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {
+    margin-right: 1.5rem !important;
+}
+div[data-testid="column"] button[kind="secondary"] {
+    border-radius: 999px !important;
+    border: 1px solid rgba(20, 184, 166, 0.38) !important;
+    background: rgba(13, 148, 136, 0.12) !important;
+    color: #ccfbf1 !important;
+    font-weight: 500 !important;
+    transition: all 0.18s ease !important;
+}
+div[data-testid="column"] button[kind="secondary"]:hover {
+    background: rgba(13, 148, 136, 0.28) !important;
+    border-color: #2dd4bf !important;
+    transform: translateY(-1px);
+}
+div[data-testid="stChatInput"] > div {
+    border-radius: 999px !important;
+    border: 1px solid rgba(20, 184, 166, 0.45) !important;
+    background: rgba(15, 23, 42, 0.95) !important;
+    box-shadow: 0 4px 18px rgba(13, 148, 136, 0.15) !important;
+}
+
+</style>"
     '<div class="asm-hero">'
     f'<p style="margin:0; font-size:12px; font-weight:700;">🚀 PRO BUSINESS SUITE &bull; {html.escape(INDUSTRY.upper())}</p>'
     f'<h1 style="margin:8px 0 4px; font-size:28px; color:#ffffff;">{html.escape(BUSINESS_NAME)}</h1>'
@@ -1746,7 +1881,52 @@ st.markdown(
     f".bi-hero {{padding: 22px 26px; border-radius: 16px; color: #ffffff; margin-bottom: 18px; background: linear-gradient(125deg, #0f172a 0%, #1e293b 48%, {ACCENT_COLOR} 100%);}}"
     ".asm-footer {margin-top: 36px; padding: 16px 0; border-top: 1px solid rgba(148, 163, 184, 0.22); text-align: center; font-size: 13px; color: #64748b;}"
     f".asm-footer a {{color: {ACCENT_COLOR}; text-decoration: none; font-weight: 600; margin: 0 8px;}}"
-    "</style>"
+    "
+/* === ASM Modern SaaS Chatbot Interface === */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(17, 24, 39, 0.98) 100%) !important;
+    border: 1px solid rgba(20, 184, 166, 0.28) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35) !important;
+    padding: 1rem 1.15rem !important;
+}
+div[data-testid="stChatMessage"] {
+    background: rgba(30, 41, 59, 0.65) !important;
+    border: 1px solid rgba(148, 163, 184, 0.16) !important;
+    border-radius: 16px !important;
+    padding: 0.85rem 1rem !important;
+    margin-bottom: 0.65rem !important;
+    backdrop-filter: blur(8px);
+}
+div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) {
+    background: linear-gradient(135deg, rgba(13, 148, 136, 0.24), rgba(15, 118, 110, 0.18)) !important;
+    border-color: rgba(20, 184, 166, 0.45) !important;
+    margin-left: 1.5rem !important;
+}
+div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {
+    margin-right: 1.5rem !important;
+}
+div[data-testid="column"] button[kind="secondary"] {
+    border-radius: 999px !important;
+    border: 1px solid rgba(20, 184, 166, 0.38) !important;
+    background: rgba(13, 148, 136, 0.12) !important;
+    color: #ccfbf1 !important;
+    font-weight: 500 !important;
+    transition: all 0.18s ease !important;
+}
+div[data-testid="column"] button[kind="secondary"]:hover {
+    background: rgba(13, 148, 136, 0.28) !important;
+    border-color: #2dd4bf !important;
+    transform: translateY(-1px);
+}
+div[data-testid="stChatInput"] > div {
+    border-radius: 999px !important;
+    border: 1px solid rgba(20, 184, 166, 0.45) !important;
+    background: rgba(15, 23, 42, 0.95) !important;
+    box-shadow: 0 4px 18px rgba(13, 148, 136, 0.15) !important;
+}
+
+</style>"
     '<div class="bi-hero">'
     f'<p style="margin:0; font-size:11px; font-weight:700;">📊 {html.escape(BUSINESS_NAME.upper())} &bull; AI DATA ANALYST</p>'
     f'<h1 style="margin: 8px 0 4px; font-size: 27px; color: #ffffff;">{html.escape(BUSINESS_NAME)} — Chart &amp; Data Studio</h1>'
