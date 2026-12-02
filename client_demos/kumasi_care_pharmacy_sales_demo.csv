@@ -1,0 +1,121 @@
+Date,Branch,Product_Service,Category,Units_Sold,Revenue_GHS,Cost_GHS,Net_Profit_GHS,Payment_Method,Order_Channel
+2026-11-03,Adum Main Branch,Pediatric Cough & Cold Relief,Family Medicine,1,40.0,21.0,19.0,Cash,Walk-In
+2026-11-03,Bantama High Street,Blood Pressure & Glucose Check,Clinic Consultation,2,70.0,16.0,54.0,MTN MoMo,Phone Refill
+2026-11-03,Adum Main Branch,Pediatric Cough & Cold Relief,Family Medicine,5,200.0,105.0,95.0,Visa/Mastercard,WhatsApp AI Concierge
+2026-11-03,Adum Main Branch,Malaria Rapid Test + ACT Pack,Diagnostics & Fever,1,45.0,24.0,21.0,Telecel Cash,Walk-In
+2026-11-04,Adum Main Branch,Skincare & Gentle Cleanser Kit,Dermatology & Care,5,425.0,240.0,185.0,Visa/Mastercard,Walk-In
+2026-11-04,Bantama High Street,Pediatric Cough & Cold Relief,Family Medicine,6,240.0,126.0,114.0,Visa/Mastercard,WhatsApp AI Concierge
+2026-11-04,Bantama High Street,Blood Pressure & Glucose Check,Clinic Consultation,4,140.0,32.0,108.0,Cash,Walk-In
+2026-11-04,Bantama High Street,Same-Day Kumasi Rider Delivery,Logistics Service,2,50.0,24.0,26.0,AT Money,WhatsApp AI Concierge
+2026-11-05,Adum Main Branch,Prescription Refill (Hypertension),Chronic Care,2,240.0,156.0,84.0,Cash,Walk-In
+2026-11-05,Adum Main Branch,Malaria Rapid Test + ACT Pack,Diagnostics & Fever,4,180.0,96.0,84.0,Cash,WhatsApp AI Concierge
+2026-11-05,Adum Main Branch,Skincare & Gentle Cleanser Kit,Dermatology & Care,3,255.0,144.0,111.0,AT Money,Phone Refill
+2026-11-05,Adum Main Branch,Malaria Rapid Test + ACT Pack,Diagnostics & Fever,4,180.0,96.0,84.0,Visa/Mastercard,WhatsApp AI Concierge
+2026-11-06,Bantama High Street,Same-Day Kumasi Rider Delivery,Logistics Service,6,150.0,72.0,78.0,Cash,Phone Refill
+2026-11-06,Adum Main Branch,Blood Pressure & Glucose Check,Clinic Consultation,6,210.0,48.0,162.0,MTN MoMo,Phone Refill
+2026-11-06,Adum Main Branch,Blood Pressure & Glucose Check,Clinic Consultation,3,105.0,24.0,81.0,Telecel Cash,Walk-In
+2026-11-06,Tech Junction Express,Vitamin C + Zinc Immunity Bundle,Wellness & Supplements,3,165.0,90.0,75.0,Cash,Walk-In
+2026-11-07,Adum Main Branch,Prescription Refill (Hypertension),Chronic Care,3,360.0,234.0,126.0,Cash,Phone Refill
+2026-11-07,Adum Main Branch,Pediatric Cough & Cold Relief,Family Medicine,6,240.0,126.0,114.0,Visa/Mastercard,Phone Refill
+2026-11-07,Bantama High Street,Blood Pressure & Glucose Check,Clinic Consultation,5,175.0,40.0,135.0,Telecel Cash,Walk-In
+2026-11-07,Tech Junction Express,Vitamin C + Zinc Immunity Bundle,Wellness & Supplements,4,220.0,120.0,100.0,Visa/Mastercard,Walk-In
+2026-11-08,Adum Main Branch,Pediatric Cough & Cold Relief,Family Medicine,3,120.0,63.0,57.0,Telecel Cash,Walk-In
+2026-11-08,Tech Junction Express,Same-Day Kumasi Rider Delivery,Logistics Service,3,75.0,36.0,39.0,Cash,Walk-In
+2026-11-08,Bantama High Street,Blood Pressure & Glucose Check,Clinic Consultation,5,175.0,40.0,135.0,Cash,Walk-In
+2026-11-08,Tech Junction Express,Pediatric Cough & Cold Relief,Family Medicine,4,160.0,84.0,76.0,AT Money,Walk-In
+2026-11-09,Adum Main Branch,Prescription Refill (Hypertension),Chronic Care,2,240.0,156.0,84.0,Visa/Mastercard,Phone Refill
+2026-11-09,Bantama High Street,Prescription Refill (Hypertension),Chronic Care,6,720.0,468.0,252.0,AT Money,Phone Refill
+2026-11-09,Adum Main Branch,Vitamin C + Zinc Immunity Bundle,Wellness & Supplements,3,165.0,90.0,75.0,Telecel Cash,Phone Refill
+2026-11-09,Adum Main Branch,Vitamin C + Zinc Immunity Bundle,Wellness & Supplements,1,55.0,30.0,25.0,MTN MoMo,Walk-In
+2026-11-10,Bantama High Street,Pediatric Cough & Cold Relief,Family Medicine,2,80.0,42.0,38.0,AT Money,Phone Refill
+2026-11-10,Tech Junction Express,Malaria Rapid Test + ACT Pack,Diagnostics & Fever,4,180.0,96.0,84.0,Visa/Mastercard,WhatsApp AI Concierge
+2026-11-10,Bantama High Street,Skincare & Gentle Cleanser Kit,Dermatology & Care,3,255.0,144.0,111.0,MTN MoMo,Phone Refill
+2026-11-10,Bantama High Street,Pediatric Cough & Cold Relief,Family Medicine,1,40.0,21.0,19.0,Visa/Mastercard,WhatsApp AI Concierge
+2026-11-11,Tech Junction Express,Same-Day Kumasi Rider Delivery,Logistics Service,6,150.0,72.0,78.0,MTN MoMo,WhatsApp AI Concierge
+2026-11-11,Tech Junction Express,Vitamin C + Zinc Immunity Bundle,Wellness & Supplements,2,110.0,60.0,50.0,MTN MoMo,Phone Refill
+2026-11-11,Bantama High Street,Pediatric Cough & Cold Relief,Family Medicine,3,120.0,63.0,57.0,Telecel Cash,Phone Refill
+2026-11-11,Tech Junction Express,Malaria Rapid Test + ACT Pack,Diagnostics & Fever,6,270.0,144.0,126.0,Visa/Mastercard,Phone Refill
+2026-11-12,Tech Junction Express,Blood Pressure & Glucose Check,Clinic Consultation,2,70.0,16.0,54.0,Telecel Cash,Phone Refill
+2026-11-12,Adum Main Branch,Same-Day Kumasi Rider Delivery,Logistics Service,5,125.0,60.0,65.0,Visa/Mastercard,WhatsApp AI Concierge
+2026-11-12,Adum Main Branch,Vitamin C + Zinc Immunity Bundle,Wellness & Supplements,1,55.0,30.0,25.0,Cash,WhatsApp AI Concierge
+2026-11-12,Adum Main Branch,Blood Pressure & Glucose Check,Clinic Consultation,1,35.0,8.0,27.0,Visa/Mastercard,Walk-In
+2026-11-13,Tech Junction Express,Malaria Rapid Test + ACT Pack,Diagnostics & Fever,6,270.0,144.0,126.0,MTN MoMo,Phone Refill
+2026-11-13,Adum Main Branch,Same-Day Kumasi Rider Delivery,Logistics Service,2,50.0,24.0,26.0,AT Money,Phone Refill
+2026-11-13,Bantama High Street,Blood Pressure & Glucose Check,Clinic Consultation,3,105.0,24.0,81.0,Visa/Mastercard,WhatsApp AI Concierge
+2026-11-13,Bantama High Street,Blood Pressure & Glucose Check,Clinic Consultation,5,175.0,40.0,135.0,Telecel Cash,Phone Refill
+2026-11-14,Bantama High Street,Prescription Refill (Hypertension),Chronic Care,4,480.0,312.0,168.0,Cash,WhatsApp AI Concierge
+2026-11-14,Adum Main Branch,Skincare & Gentle Cleanser Kit,Dermatology & Care,4,340.0,192.0,148.0,Telecel Cash,Walk-In
+2026-11-14,Adum Main Branch,Malaria Rapid Test + ACT Pack,Diagnostics & Fever,3,135.0,72.0,63.0,Visa/Mastercard,Phone Refill
+2026-11-14,Adum Main Branch,Blood Pressure & Glucose Check,Clinic Consultation,5,175.0,40.0,135.0,MTN MoMo,Walk-In
+2026-11-15,Adum Main Branch,Pediatric Cough & Cold Relief,Family Medicine,6,240.0,126.0,114.0,Telecel Cash,Walk-In
+2026-11-15,Adum Main Branch,Malaria Rapid Test + ACT Pack,Diagnostics & Fever,3,135.0,72.0,63.0,Visa/Mastercard,Walk-In
+2026-11-15,Tech Junction Express,Prescription Refill (Hypertension),Chronic Care,6,720.0,468.0,252.0,Telecel Cash,Phone Refill
+2026-11-15,Bantama High Street,Blood Pressure & Glucose Check,Clinic Consultation,6,210.0,48.0,162.0,Visa/Mastercard,WhatsApp AI Concierge
+2026-11-16,Tech Junction Express,Blood Pressure & Glucose Check,Clinic Consultation,4,140.0,32.0,108.0,Telecel Cash,Walk-In
+2026-11-16,Tech Junction Express,Malaria Rapid Test + ACT Pack,Diagnostics & Fever,6,270.0,144.0,126.0,Cash,WhatsApp AI Concierge
+2026-11-16,Bantama High Street,Vitamin C + Zinc Immunity Bundle,Wellness & Supplements,4,220.0,120.0,100.0,MTN MoMo,Phone Refill
+2026-11-16,Adum Main Branch,Pediatric Cough & Cold Relief,Family Medicine,6,240.0,126.0,114.0,MTN MoMo,WhatsApp AI Concierge
+2026-11-17,Adum Main Branch,Pediatric Cough & Cold Relief,Family Medicine,3,120.0,63.0,57.0,Telecel Cash,Walk-In
+2026-11-17,Tech Junction Express,Blood Pressure & Glucose Check,Clinic Consultation,5,175.0,40.0,135.0,Telecel Cash,WhatsApp AI Concierge
+2026-11-17,Tech Junction Express,Blood Pressure & Glucose Check,Clinic Consultation,3,105.0,24.0,81.0,Telecel Cash,Walk-In
+2026-11-17,Adum Main Branch,Vitamin C + Zinc Immunity Bundle,Wellness & Supplements,5,275.0,150.0,125.0,MTN MoMo,Phone Refill
+2026-11-18,Adum Main Branch,Skincare & Gentle Cleanser Kit,Dermatology & Care,1,85.0,48.0,37.0,Telecel Cash,Walk-In
+2026-11-18,Tech Junction Express,Vitamin C + Zinc Immunity Bundle,Wellness & Supplements,4,220.0,120.0,100.0,Telecel Cash,WhatsApp AI Concierge
+2026-11-18,Tech Junction Express,Malaria Rapid Test + ACT Pack,Diagnostics & Fever,2,90.0,48.0,42.0,MTN MoMo,WhatsApp AI Concierge
+2026-11-18,Tech Junction Express,Prescription Refill (Hypertension),Chronic Care,4,480.0,312.0,168.0,AT Money,Phone Refill
+2026-11-19,Bantama High Street,Pediatric Cough & Cold Relief,Family Medicine,5,200.0,105.0,95.0,AT Money,Walk-In
+2026-11-19,Adum Main Branch,Blood Pressure & Glucose Check,Clinic Consultation,3,105.0,24.0,81.0,MTN MoMo,Phone Refill
+2026-11-19,Adum Main Branch,Pediatric Cough & Cold Relief,Family Medicine,5,200.0,105.0,95.0,Cash,Walk-In
+2026-11-19,Tech Junction Express,Malaria Rapid Test + ACT Pack,Diagnostics & Fever,5,225.0,120.0,105.0,Visa/Mastercard,Phone Refill
+2026-11-20,Bantama High Street,Blood Pressure & Glucose Check,Clinic Consultation,1,35.0,8.0,27.0,MTN MoMo,Walk-In
+2026-11-20,Adum Main Branch,Malaria Rapid Test + ACT Pack,Diagnostics & Fever,5,225.0,120.0,105.0,Telecel Cash,WhatsApp AI Concierge
+2026-11-20,Adum Main Branch,Malaria Rapid Test + ACT Pack,Diagnostics & Fever,5,225.0,120.0,105.0,Visa/Mastercard,Phone Refill
+2026-11-20,Adum Main Branch,Malaria Rapid Test + ACT Pack,Diagnostics & Fever,5,225.0,120.0,105.0,AT Money,Phone Refill
+2026-11-21,Bantama High Street,Skincare & Gentle Cleanser Kit,Dermatology & Care,5,425.0,240.0,185.0,Cash,WhatsApp AI Concierge
+2026-11-21,Bantama High Street,Blood Pressure & Glucose Check,Clinic Consultation,6,210.0,48.0,162.0,Cash,Walk-In
+2026-11-21,Adum Main Branch,Prescription Refill (Hypertension),Chronic Care,4,480.0,312.0,168.0,Cash,WhatsApp AI Concierge
+2026-11-21,Adum Main Branch,Prescription Refill (Hypertension),Chronic Care,1,120.0,78.0,42.0,AT Money,Phone Refill
+2026-11-22,Adum Main Branch,Skincare & Gentle Cleanser Kit,Dermatology & Care,1,85.0,48.0,37.0,Visa/Mastercard,Walk-In
+2026-11-22,Adum Main Branch,Skincare & Gentle Cleanser Kit,Dermatology & Care,3,255.0,144.0,111.0,Cash,Walk-In
+2026-11-22,Tech Junction Express,Blood Pressure & Glucose Check,Clinic Consultation,3,105.0,24.0,81.0,Telecel Cash,WhatsApp AI Concierge
+2026-11-22,Bantama High Street,Same-Day Kumasi Rider Delivery,Logistics Service,5,125.0,60.0,65.0,Cash,Phone Refill
+2026-11-23,Bantama High Street,Same-Day Kumasi Rider Delivery,Logistics Service,6,150.0,72.0,78.0,MTN MoMo,Phone Refill
+2026-11-23,Tech Junction Express,Same-Day Kumasi Rider Delivery,Logistics Service,5,125.0,60.0,65.0,MTN MoMo,Walk-In
+2026-11-23,Adum Main Branch,Prescription Refill (Hypertension),Chronic Care,1,120.0,78.0,42.0,Visa/Mastercard,Walk-In
+2026-11-23,Bantama High Street,Prescription Refill (Hypertension),Chronic Care,3,360.0,234.0,126.0,Telecel Cash,Phone Refill
+2026-11-24,Bantama High Street,Prescription Refill (Hypertension),Chronic Care,2,240.0,156.0,84.0,Cash,Phone Refill
+2026-11-24,Adum Main Branch,Vitamin C + Zinc Immunity Bundle,Wellness & Supplements,3,165.0,90.0,75.0,MTN MoMo,Phone Refill
+2026-11-24,Adum Main Branch,Vitamin C + Zinc Immunity Bundle,Wellness & Supplements,3,165.0,90.0,75.0,MTN MoMo,WhatsApp AI Concierge
+2026-11-24,Bantama High Street,Same-Day Kumasi Rider Delivery,Logistics Service,2,50.0,24.0,26.0,Cash,Walk-In
+2026-11-25,Bantama High Street,Pediatric Cough & Cold Relief,Family Medicine,4,160.0,84.0,76.0,AT Money,Phone Refill
+2026-11-25,Adum Main Branch,Malaria Rapid Test + ACT Pack,Diagnostics & Fever,1,45.0,24.0,21.0,Telecel Cash,Phone Refill
+2026-11-25,Bantama High Street,Malaria Rapid Test + ACT Pack,Diagnostics & Fever,3,135.0,72.0,63.0,Visa/Mastercard,Walk-In
+2026-11-25,Adum Main Branch,Vitamin C + Zinc Immunity Bundle,Wellness & Supplements,2,110.0,60.0,50.0,Cash,WhatsApp AI Concierge
+2026-11-26,Tech Junction Express,Same-Day Kumasi Rider Delivery,Logistics Service,1,25.0,12.0,13.0,Telecel Cash,Phone Refill
+2026-11-26,Adum Main Branch,Blood Pressure & Glucose Check,Clinic Consultation,6,210.0,48.0,162.0,Cash,Phone Refill
+2026-11-26,Bantama High Street,Same-Day Kumasi Rider Delivery,Logistics Service,4,100.0,48.0,52.0,Telecel Cash,Walk-In
+2026-11-26,Adum Main Branch,Same-Day Kumasi Rider Delivery,Logistics Service,2,50.0,24.0,26.0,AT Money,Walk-In
+2026-11-27,Tech Junction Express,Blood Pressure & Glucose Check,Clinic Consultation,6,210.0,48.0,162.0,AT Money,Phone Refill
+2026-11-27,Adum Main Branch,Same-Day Kumasi Rider Delivery,Logistics Service,6,150.0,72.0,78.0,Cash,Walk-In
+2026-11-27,Adum Main Branch,Same-Day Kumasi Rider Delivery,Logistics Service,6,150.0,72.0,78.0,AT Money,Walk-In
+2026-11-27,Adum Main Branch,Same-Day Kumasi Rider Delivery,Logistics Service,4,100.0,48.0,52.0,Telecel Cash,WhatsApp AI Concierge
+2026-11-28,Adum Main Branch,Prescription Refill (Hypertension),Chronic Care,3,360.0,234.0,126.0,Telecel Cash,Walk-In
+2026-11-28,Tech Junction Express,Pediatric Cough & Cold Relief,Family Medicine,2,80.0,42.0,38.0,Cash,WhatsApp AI Concierge
+2026-11-28,Tech Junction Express,Same-Day Kumasi Rider Delivery,Logistics Service,1,25.0,12.0,13.0,Cash,Phone Refill
+2026-11-28,Bantama High Street,Skincare & Gentle Cleanser Kit,Dermatology & Care,4,340.0,192.0,148.0,Visa/Mastercard,WhatsApp AI Concierge
+2026-11-29,Tech Junction Express,Malaria Rapid Test + ACT Pack,Diagnostics & Fever,1,45.0,24.0,21.0,Telecel Cash,Phone Refill
+2026-11-29,Adum Main Branch,Prescription Refill (Hypertension),Chronic Care,1,120.0,78.0,42.0,Visa/Mastercard,WhatsApp AI Concierge
+2026-11-29,Tech Junction Express,Prescription Refill (Hypertension),Chronic Care,6,720.0,468.0,252.0,AT Money,Phone Refill
+2026-11-29,Tech Junction Express,Skincare & Gentle Cleanser Kit,Dermatology & Care,1,85.0,48.0,37.0,Visa/Mastercard,Walk-In
+2026-11-30,Bantama High Street,Prescription Refill (Hypertension),Chronic Care,1,120.0,78.0,42.0,AT Money,Walk-In
+2026-11-30,Bantama High Street,Skincare & Gentle Cleanser Kit,Dermatology & Care,5,425.0,240.0,185.0,Telecel Cash,WhatsApp AI Concierge
+2026-11-30,Bantama High Street,Vitamin C + Zinc Immunity Bundle,Wellness & Supplements,1,55.0,30.0,25.0,Cash,Phone Refill
+2026-11-30,Adum Main Branch,Prescription Refill (Hypertension),Chronic Care,6,720.0,468.0,252.0,Cash,Phone Refill
+2026-12-01,Tech Junction Express,Prescription Refill (Hypertension),Chronic Care,6,720.0,468.0,252.0,Cash,WhatsApp AI Concierge
+2026-12-01,Bantama High Street,Pediatric Cough & Cold Relief,Family Medicine,3,120.0,63.0,57.0,Telecel Cash,Walk-In
+2026-12-01,Tech Junction Express,Vitamin C + Zinc Immunity Bundle,Wellness & Supplements,6,330.0,180.0,150.0,Telecel Cash,Phone Refill
+2026-12-01,Tech Junction Express,Skincare & Gentle Cleanser Kit,Dermatology & Care,3,255.0,144.0,111.0,Visa/Mastercard,Walk-In
+2026-12-02,Adum Main Branch,Prescription Refill (Hypertension),Chronic Care,3,360.0,234.0,126.0,AT Money,Phone Refill
+2026-12-02,Tech Junction Express,Skincare & Gentle Cleanser Kit,Dermatology & Care,6,510.0,288.0,222.0,AT Money,WhatsApp AI Concierge
+2026-12-02,Adum Main Branch,Vitamin C + Zinc Immunity Bundle,Wellness & Supplements,6,330.0,180.0,150.0,Visa/Mastercard,WhatsApp AI Concierge
+2026-12-02,Adum Main Branch,Same-Day Kumasi Rider Delivery,Logistics Service,6,150.0,72.0,78.0,MTN MoMo,WhatsApp AI Concierge
