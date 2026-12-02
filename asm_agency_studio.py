@@ -960,6 +960,18 @@ tab_public, tab_owner = st.tabs([f"💬 Concierge & {CONVERSION_GOAL}", "🔐 Re
 with tab_public:
     col_chat, col_form = st.columns([1.3, 1])
     with col_chat:
+        st.markdown(
+            """
+            <div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,rgba(13,148,136,0.22),rgba(15,23,42,0.92));border:1px solid rgba(20,184,166,0.38);border-radius:14px;padding:10px 16px;margin-bottom:10px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span style="width:10px;height:10px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;display:inline-block;"></span>
+                <span style="font-weight:600;color:#f8fafc;font-size:0.95rem;">Live Online Concierge</span>
+              </div>
+              <span style="font-size:0.82rem;color:#5eead4;background:rgba(13,148,136,0.18);border:1px solid rgba(45,212,191,0.3);border-radius:999px;padding:3px 10px;">⚡ Avg reply &lt; 2s</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
         h_title, h_clear = st.columns([3, 1])
         h_title.subheader("💬 Ask Our Virtual Concierge")
         if h_clear.button("🗑️ Clear", key="clear_chat_btn", use_container_width=True):

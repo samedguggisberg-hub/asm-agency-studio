@@ -359,6 +359,18 @@ with tab_public:
 
     with col_form:
         st.subheader(f"📅 {CONVERSION_GOAL}")
+        st.markdown(
+            """
+            <div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,rgba(13,148,136,0.22),rgba(15,23,42,0.92));border:1px solid rgba(20,184,166,0.38);border-radius:14px;padding:10px 16px;margin-bottom:10px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span style="width:10px;height:10px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;display:inline-block;"></span>
+                <span style="font-weight:600;color:#f8fafc;font-size:0.95rem;">Live Online Concierge</span>
+              </div>
+              <span style="font-size:0.82rem;color:#5eead4;background:rgba(13,148,136,0.18);border:1px solid rgba(45,212,191,0.3);border-radius:999px;padding:3px 10px;">⚡ Avg reply &lt; 2s</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
         with st.container(border=True):
             st.markdown("**Services & Hours**")
             st.text(SERVICES_INFO)
