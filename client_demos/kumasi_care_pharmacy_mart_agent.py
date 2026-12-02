@@ -548,11 +548,16 @@ with tab_analytics:
 
 with tab_owner:
     st.subheader(f"📋 {BUSINESS_NAME} — Receptionist & Owner Portal")
+    c_demo_info, c_demo_btn = st.columns([3, 1.3])
+    with c_demo_info:
+        st.info("🧪 **Interactive Demo Mode:** Use Demo Staff / Owner PIN **`202699`** to test updating live prices, FAQs, and viewing leads.")
+    with c_demo_btn:
+        if st.button("🔓 Use Demo PIN (202699)", key="autofill_demo_pin", use_container_width=True):
+            st.session_state["owner_portal_pin"] = "202699"
+            st.rerun()
     st.text_input("Enter Staff / Owner PIN:", type="password", key="owner_portal_pin")
     if owner_pin_entered:
         if owner_ok:
-            if holds_secret_key():
-                st.warning("⚠️ This app is using the database MASTER key. That is fine on your own laptop for testing, but never deploy it for a client this way. Use the public key plus the client token made in the studio (see README.md).")
             leads, source = load_shared_memory(client_id=CLIENT_ID, memory_type="lead_log", limit=100)
             m1, m2 = st.columns(2)
             m1.metric("📅 Total Bookings", len(leads))

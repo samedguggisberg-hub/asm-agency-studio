@@ -1088,7 +1088,7 @@ with tab_owner:
     st.text_input("Enter Staff / Owner PIN:", type="password", key="owner_portal_pin")
     if owner_pin_entered:
         if owner_ok:
-            if holds_secret_key():
+            if holds_secret_key() and not os.environ.get("ASM_DEMO_MODE"):
                 st.warning("⚠️ This app is using the database MASTER key. That is fine on your own laptop for testing, but never deploy it for a client this way. Use the public key plus the client token made in the studio (see README.md).")
             leads, source = load_shared_memory(client_id=CLIENT_ID, memory_type="lead_log", limit=100)
             m1, m2 = st.columns(2)
