@@ -12,6 +12,353 @@ import streamlit as st
 
 st.set_page_config(page_title="Kumasi Care Pharmacy & Mart \u2014 AI Concierge & Sales Suite", page_icon="🚀", layout="wide")
 
+st.markdown(
+    """
+    <style>
+    div[data-testid="stVerticalBlockBorderWrapper"] {
+        background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(17, 24, 39, 0.98) 100%) !important;
+        border: 1px solid rgba(20, 184, 166, 0.32) !important;
+        border-radius: 18px !important;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35) !important;
+        padding: 1rem 1.15rem !important;
+    }
+    div[data-testid="stChatMessage"] {
+        background: rgba(30, 41, 59, 0.65) !important;
+        border: 1px solid rgba(148, 163, 184, 0.16) !important;
+        border-radius: 16px !important;
+        padding: 0.85rem 1rem !important;
+        margin-bottom: 0.65rem !important;
+    }
+    div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) {
+        background: linear-gradient(135deg, rgba(13, 148, 136, 0.25), rgba(15, 118, 110, 0.18)) !important;
+        border-color: rgba(20, 184, 166, 0.45) !important;
+        margin-left: 1.5rem !important;
+    }
+    div[data-testid="column"] button[kind="secondary"] {
+        border-radius: 999px !important;
+        border: 1px solid rgba(20, 184, 166, 0.38) !important;
+        background: rgba(13, 148, 136, 0.12) !important;
+        color: #ccfbf1 !important;
+    }
+    div[data-testid="stChatInput"] > div {
+        border-radius: 999px !important;
+        border: 1px solid rgba(20, 184, 166, 0.45) !important;
+        background: rgba(15, 23, 42, 0.95) !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+from cloud_memory import load_shared_memory, save_shared_memory
+
+try:
+    from cloud_memory import holds_secret_key
+except ImportError:  # an older cloud_memory.py without the check
+    def holds_secret_key():
+        return False
+
+from global_booking import (
+    normalize_international_phone,
+    render_global_confirmation_actions,
+    send_owner_email_alert,
+)
+
+CLIENT_ID = "kumasi_care_pharmacy_mart"
+BUSINESS_NAME = "Kumasi Care Pharmacy & Mart"
+INDUSTRY = "Retail Pharmacy & Healthcare BI"
+LOCATION = "Adum, Kumasi, Ghana"
+BUSINESS_WHATSAPP = "233554044168"
+OWNER_EMAIL = "samedguggisberg@gmail.com"
+SERVICES_INFO = "*   **Prescription Refill & OTC Medicine**: From GHS 20\n*   **Blood Pressure & Malaria Rapid Test**: GHS 35\n*   **Skincare & Wellness Consultation**: GHS 50\n*   **Same-Day Kumasi Rider Delivery**: GHS 25\n*   **Operating Hours**: Monday \u2013 Saturday, 8:00 AM \u2013 9:00 PM"
+CONVERSION_GOAL = "Recommend Product & WhatsApp Order Handoff"
+ACCENT_COLOR = "#0d9488"
+STAFF_PIN_SALT = "c7f5651e374e2753"
+STAFF_PIN_HASH = "d580fdaafe4af728eb102c7b8c6048ddbff9902029c2e7a7d765df040ba1784b"
+CLIENT_URL = ""
+WHITE_LABEL = False
+
+
+def get_secret(name, default=""):
+    val = os.environ.get(name, "").strip()
+    if val:
+        return val
+    try:
+        return str(st.secrets.get(name, default)).strip()
+    except Exception:
+        return default
+
+
+def call_groq_chat(system_prompt, messages, temperature=0.35, max_tokens=700):
+    groq_key = get_secret("GROQ_API_KEY")
+    if not groq_key:
+        return None
+    chat_url = GROQ_CHAT_URL
+    headers = {"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"}
+    for m_name in GROQ_MODELS:
+        try:
+            res = requests.post(
+                chat_url,
+                headers=headers,
+                json={
+                    "model": m_name,
+                    "messages": [{"role": "system", "content": system_prompt}] + messages,
+                    "temperature": temperature,
+                    "max_tokens": max_tokens,
+                },
+                timeout=30,
+            )
+            if res.status_code == 200:
+                choices = res.json().get("choices") or []
+                first = next(iter(choices), {})
+                text = str(first.get("message", {}).get("content", "")).strip()
+                if text:
+                    return text
+        except Exception:
+            continue
+    return None
+
+
+GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_MODELS = [
+    m.strip()
+    for m in (get_secret("GROQ_MODELS") or "llama-3.1-8b-instant,llama-3.3-70b-versatile").split(",")
+    if m.strip()
+]
+RATE_LIMIT_REPLY = (
+    "We are getting a lot of messages right now. Please use the booking form or WhatsApp "
+    "and the team will help you directly."
+)
+PIN_MAX_FAILS = 5
+PIN_WINDOW_SECONDS = 300
+
+
+def pin_matches(entered):
+    # A deployment secret named <CLIENT_ID>_PIN (plain text) overrides the PIN built into this file.
+    entered_bytes = str(entered).encode("utf-8")
+    override = get_secret(f"{CLIENT_ID.upper()}_PIN")
+    if override:
+        return hmac.compare_digest(entered_bytes, override.encode("utf-8"))
+    digest = hashlib.pbkdf2_hmac("sha256", entered_bytes, STAFF_PIN_SALT.encode("utf-8"), 200_000).hex()
+    return hmac.compare_digest(digest.encode("ascii"), STAFF_PIN_HASH.encode("ascii"))
+
+
+@st.cache_resource
+def _login_fail_log():
+    # Wrong-PIN times, shared by every visitor of this running app.
+    return []
+
+
+def login_lock_remaining():
+    now = time.time()
+    log = _login_fail_log()
+    log[:] = [t for t in log if now - t < PIN_WINDOW_SECONDS]
+    if len(log) >= PIN_MAX_FAILS:
+        return int(PIN_WINDOW_SECONDS - (now - log[0])) + 1
+    return 0
+
+
+def record_login_failure(attempt):
+    # The same wrong text, left in the box while the page reruns, counts once.
+    if st.session_state.get("_last_bad_pin") != attempt:
+        st.session_state["_last_bad_pin"] = attempt
+        _login_fail_log().append(time.time())
+
+
+@st.cache_resource
+def _rate_log():
+    return {}
+
+
+def allow_action(name, session_limit, shared_limit, window_seconds):
+    # Counts actions per visitor session and across all visitors. A determined attacker can open
+    # many sessions, so the shared limit is the real cap on AI cost and owner emails.
+    now = time.time()
+    key = "_rl_" + name
+    mine = [t for t in st.session_state.get(key, []) if now - t < window_seconds]
+    shared = _rate_log().setdefault(name, [])
+    shared[:] = [t for t in shared if now - t < window_seconds]
+    if len(mine) >= session_limit or len(shared) >= shared_limit:
+        st.session_state[key] = mine
+        return False
+    mine.append(now)
+    shared.append(now)
+    st.session_state[key] = mine
+    return True
+
+
+def save_memory(client_id, memory_type, content):
+    try:
+        result = save_shared_memory(client_id, memory_type, content)
+    except Exception as error:
+        return False, f"Could not save ({type(error).__name__})."
+    if isinstance(result, tuple) and len(result) == 2:
+        return bool(result[0]), str(result[1])
+    return bool(result), str(result)
+
+
+PUBLIC_MEMORY_TYPE = "faq_or_price_update"
+
+
+def load_public_memories(client_id, limit):
+    # Only owner-approved FAQ and price notes reach the AI and the public page.
+    # Bookings (lead_log) and spreadsheet insights (analyst_log) are never loaded here.
+    try:
+        items, source = load_shared_memory(
+            client_id=client_id, memory_type=PUBLIC_MEMORY_TYPE, limit=limit
+        )
+        return [str(x) for x in (items or [])], str(source)
+    except Exception as error:
+        return [], f"unavailable ({type(error).__name__})"
+
+
+def ask_concierge(messages, live_updates):
+    updates_block = "\n".join(f"- {u}" for u in live_updates) if live_updates else "- Standard hours and pricing apply."
+    system_prompt = (
+        f"You are the friendly, professional AI concierge for {BUSINESS_NAME} ({INDUSTRY}) in {LOCATION}.\n"
+        f"Services, Prices & Hours:\n{SERVICES_INFO}\n\n"
+        f"Live Business Updates & FAQs:\n{updates_block}\n\n"
+        f"Primary Goal: {CONVERSION_GOAL}. Answer directly using only the prices and details above, "
+        "and encourage visitors to use the booking form on the right to lock in their slot.\n"
+        "Rules: You are an automated assistant. If the answer is not in the details above, say you are not sure "
+        "and suggest contacting the business. Never invent prices, hours or availability. Do not give medical, "
+        "legal or financial advice. Never share information about other customers or bookings."
+    )
+    ai_reply = call_groq_chat(system_prompt, messages, temperature=0.4, max_tokens=600)
+    if ai_reply:
+        return ai_reply
+    last_q = str(messages[-1].get("content", "")).lower() if messages else ""
+    matched = [
+        line.strip()
+        for line in SERVICES_INFO.splitlines()
+        if any(w in line.lower() for w in last_q.split() if len(w) > 3)
+    ]
+    if matched:
+        return "Yes! Here are our matching details:\n" + "\n".join(matched)
+    return f"Thank you for reaching out to {BUSINESS_NAME}!\n{SERVICES_INFO}\n\nComplete the booking form to schedule."
+
+
+def analyze_with_ai(summary_text, user_question, business_notes):
+    sys_msg = (
+        f"You are the dedicated AI Data & Chart Analyst for {BUSINESS_NAME} ({INDUSTRY}) in {LOCATION}.\n"
+        f"Business Context:\n{SERVICES_INFO}\n\n"
+        f"Live Agency/Client Notes:\n{business_notes}\n\n"
+        "Give clear, concise insights using bullet points and exact numbers from the spreadsheet summary. "
+        "Use only numbers that appear in the summary, and say when something cannot be determined from it."
+    )
+    ai_insight = call_groq_chat(
+        sys_msg,
+        [{"role": "user", "content": f"Spreadsheet Summary:\n{summary_text}\n\nQuestion: {user_question}"}],
+        temperature=0.2,
+        max_tokens=700,
+    )
+    return ai_insight or "Add GROQ_API_KEY in .streamlit/secrets.toml to enable AI text insights."
+
+client_link_html = (
+    f' &bull; <a href="{html.escape(CLIENT_URL, quote=True)}" target="_blank" '
+    'style="color:#ffffff; text-decoration:underline; font-weight:600;">🌐 Official Page</a>'
+    if CLIENT_URL
+    else ""
+)
+
+st.markdown(
+    "<style>"
+    "#MainMenu {visibility: hidden;}"
+    "header[data-testid='stHeader'] {background: transparent;}"
+    "footer {visibility: hidden;}"
+    f".asm-hero {{padding: 24px 28px; border-radius: 16px; color: #ffffff; margin-bottom: 18px; background: linear-gradient(125deg, #0f172a 0%, #1e293b 45%, {ACCENT_COLOR} 100%);}}"
+    ".asm-footer {margin-top: 36px; padding: 16px 0; border-top: 1px solid rgba(148, 163, 184, 0.22); text-align: center; font-size: 13px; color: #64748b;}"
+    f".asm-footer a {{color: {ACCENT_COLOR}; text-decoration: none; font-weight: 600; margin: 0 8px;}}"
+    "</style>"
+    '<div class="asm-hero">'
+    f'<p style="margin:0; font-size:12px; font-weight:700;">🚀 PRO BUSINESS SUITE &bull; {html.escape(INDUSTRY.upper())}</p>'
+    f'<h1 style="margin:8px 0 4px; font-size:28px; color:#ffffff;">{html.escape(BUSINESS_NAME)}</h1>'
+    f'<p style="margin:0; font-size:14.5px; color:#e2e8f0;">📍 {html.escape(LOCATION)}{client_link_html} &bull; AI Customer Concierge &amp; Sales Analytics</p>'
+    "</div>",
+    unsafe_allow_html=True,
+)
+
+owner_pin_entered = str(st.session_state.get("owner_portal_pin", "") or "")
+owner_ok = False
+owner_msg = ""
+if owner_pin_entered:
+    wait_seconds = login_lock_remaining()
+    if wait_seconds:
+        owner_msg = f"Too many wrong PIN attempts. Try again in about {wait_seconds} seconds."
+    elif pin_matches(owner_pin_entered):
+        owner_ok = True
+    else:
+        owner_msg = "Incorrect Staff PIN."
+        record_login_failure(owner_pin_entered)
+
+live_memories, mem_source = load_public_memories(CLIENT_ID, 15)
+notes_block = "\n".join(f"- {n}" for n in live_memories) if live_memories else "- None"
+
+tab_public, tab_analytics, tab_owner = st.tabs(
+    [
+        f"💬 Concierge & {CONVERSION_GOAL}",
+        "📊 Sales & Chart Analytics Studio",
+        "🔐 Receptionist & Owner Portal",
+    ]
+)
+
+with tab_public:
+    col_chat, col_form = st.columns([1.3, 1])
+    with col_chat:
+        h_title, h_clear = st.columns([3, 1])
+        h_title.subheader("💬 Ask Our Virtual Concierge")
+        if h_clear.button("🗑️ Clear", key="clear_chat_btn", use_container_width=True):
+            st.session_state["chat_history"] = [
+                {"role": "assistant", "content": f"Welcome to {BUSINESS_NAME}! How can I help you today?"}
+            ]
+            st.rerun()
+        st.caption(f"Live knowledge synced from: {mem_source}")
+
+        q1, q2, q3 = st.columns(3)
+        quick_prompt = None
+        if q1.button("💰 Services & Prices", use_container_width=True):
+            quick_prompt = "What services do you offer and what are your prices?"
+        if q2.button("🕒 Hours & Location", use_container_width=True):
+            quick_prompt = "What are your opening hours and exact location?"
+        if q3.button("📅 How to Book", use_container_width=True):
+            quick_prompt = "How do I book an appointment?"
+
+        st.session_state.setdefault(
+            "chat_history",
+            [{"role": "assistant", "content": f"Welcome to {BUSINESS_NAME}! How can I help you today?"}],
+        )
+        box = st.container(height=340)
+        with box:
+            for m in st.session_state["chat_history"]:
+                icon = "🤖" if m["role"] == "assistant" else "👤"
+                st.chat_message(m["role"], avatar=icon).write(m["content"])
+
+        typed_prompt = st.chat_input("Ask about services, prices, or availability...")
+        active_prompt = typed_prompt or quick_prompt
+        active_prompt = active_prompt[:500] if active_prompt else active_prompt
+        if active_prompt:
+            st.session_state["chat_history"].append({"role": "user", "content": active_prompt})
+            with box:
+                st.chat_message("user", avatar="👤").write(active_prompt)
+                with st.chat_message("assistant", avatar="🤖"):
+                    with st.spinner("Checking details..."):
+                        if allow_action("chat", 30, 300, 3600):
+                            reply = ask_concierge(st.session_state["chat_history"][-8:], live_memories)
+                        else:
+                            reply = RATE_LIMIT_REPLY
+                        st.write(reply)
+            st.session_state["chat_history"].append({"role": "assistant", "content": reply})
+
+        wa_clean = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
+        if wa_clean:
+            direct_wa = urlunsplit(
+                ("https", "wa.me", "/" + wa_clean, "text=" + quote(f"Hello {BUSINESS_NAME}, I have a question from your website."), "")
+            )
+            st.link_button("📲 Prefer WhatsApp? Chat With Us Directly", direct_wa, use_container_width=True)
+
+    with col_form:
+        st.subheader(f"📅 {CONVERSION_GOAL}")
+        st.markdown('<div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,rgba(13,148,136,0.22),rgba(15,23,42,0.92));border:1px solid rgba(20,184,166,0.38);border-radius:14px;padding:10px 16px;margin:8px 0 10px 0;"><div style="display:flex;align-items:center;gap:10px;"><span style="width:10px;height:10px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;display:inline-block;"></span><span style="font-weight:600;color:#f8fafc;font-size:0.95rem;">Live Online Concierge</span></div><span style="font-size:0.82rem;color:#5eead4;background:rgba(13,148,136,0.18);border:1px solid rgba(45,212,191,0.3);border-radius:999px;padding:3px 10px;">⚡ Avg reply &lt; 2s</span></div>', unsafe_allow_html=True)
         with st.container(border=True):
             st.markdown("**Services & Hours**")
             st.text(SERVICES_INFO)
