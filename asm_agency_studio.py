@@ -854,31 +854,32 @@ def load_public_memories(client_id, limit):
 
 def transcribe_voice_note(audio_bytes: bytes, file_name: str = "voice.wav", mime_type: str = "audio/wav") -> str:
     groq_key = get_secret("GROQ_API_KEY")
-    if not groq_key or not audio_bytes or len(audio_bytes) < 400:
+    if not groq_key:
+        st.session_state["voice_err_hint"] = "Voice transcription needs GROQ_API_KEY in Streamlit Secrets — type your message below."
+        return ""
+    if not audio_bytes or len(audio_bytes) < 150:
+        st.session_state["voice_err_hint"] = "Recording was too short — hold/speak for 2–3 seconds and tap Stop."
         return ""
     fname = (file_name or "voice.wav").strip()
     mtype = (mime_type or "audio/wav").strip()
-    context_hint = f"{BUSINESS_NAME}, {LOCATION}, Ghana, GHS, delivery, appointment, price, Twi, Pidgin"
     for w_model in ("whisper-large-v3-turbo", "whisper-large-v3"):
         try:
             res = requests.post(
                 "https://groq.com",
                 headers={"Authorization": f"Bearer {groq_key}"},
                 files={"file": (fname, audio_bytes, mtype)},
-                data={
-                    "model": w_model,
-                    "prompt": context_hint,
-                    "temperature": "0.0",
-                    "response_format": "json",
-                },
+                data={"model": w_model, "response_format": "json"},
                 timeout=30,
             )
             if res.status_code == 200:
                 txt = str(res.json().get("text", "")).strip()
                 if txt:
+                    st.session_state["voice_err_hint"] = ""
                     return txt
-        except Exception:
-            pass
+            else:
+                st.session_state["voice_err_hint"] = f"Voice API status {res.status_code} — check GROQ_API_KEY in Secrets."
+        except Exception as exc:
+            st.session_state["voice_err_hint"] = f"Voice network error ({type(exc).__name__}) — try typing below."
     return ""
 
 def synthesize_reply_audio(reply_text: str, lang_hint: str = "Auto-Detect Visitor Language"):
@@ -1093,7 +1094,7 @@ with tab_public:
                         with st.spinner("🎧 Listening..."):
                             voice_prompt = transcribe_voice_note(raw_audio, getattr(audio_note, "name", "voice.wav"), getattr(audio_note, "type", "audio/wav"))
                         if not voice_prompt:
-                            st.warning("Could not hear clearly — try again or type.")
+                            st.warning(st.session_state.get("voice_err_hint") or "Could not hear clearly — try speaking for 2–3 seconds or type.")
         is_voice_turn = bool(voice_prompt and not typed_prompt)
         active_prompt = typed_prompt or voice_prompt or quick_prompt
         active_prompt = active_prompt[:500] if active_prompt else active_prompt
@@ -1696,7 +1697,7 @@ with tab_public:
                         with st.spinner("🎧 Listening..."):
                             voice_prompt = transcribe_voice_note(raw_audio, getattr(audio_note, "name", "voice.wav"), getattr(audio_note, "type", "audio/wav"))
                         if not voice_prompt:
-                            st.warning("Could not hear clearly — try again or type.")
+                            st.warning(st.session_state.get("voice_err_hint") or "Could not hear clearly — try speaking for 2–3 seconds or type.")
         is_voice_turn = bool(voice_prompt and not typed_prompt)
         active_prompt = typed_prompt or voice_prompt or quick_prompt
         active_prompt = active_prompt[:500] if active_prompt else active_prompt
