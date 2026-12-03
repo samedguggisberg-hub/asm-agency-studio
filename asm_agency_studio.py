@@ -852,22 +852,33 @@ def load_public_memories(client_id, limit):
         return [], f"unavailable ({type(error).__name__})"
 
 
-def transcribe_voice_note(audio_bytes: bytes) -> str:
+def transcribe_voice_note(audio_bytes: bytes, file_name: str = "voice.wav", mime_type: str = "audio/wav") -> str:
     groq_key = get_secret("GROQ_API_KEY")
-    if not groq_key or not audio_bytes:
+    if not groq_key or not audio_bytes or len(audio_bytes) < 400:
         return ""
-    try:
-        res = requests.post(
-            "https://groq.com",
-            headers={"Authorization": f"Bearer {groq_key}"},
-            files={"file": ("voice_query.wav", audio_bytes, "audio/wav")},
-            data={"model": "whisper-large-v3-turbo", "response_format": "json"},
-            timeout=25,
-        )
-        if res.status_code == 200:
-            return str(res.json().get("text", "")).strip()
-    except Exception:
-        pass
+    fname = (file_name or "voice.wav").strip()
+    mtype = (mime_type or "audio/wav").strip()
+    context_hint = f"{BUSINESS_NAME}, {LOCATION}, Ghana, GHS, delivery, appointment, price, Twi, Pidgin"
+    for w_model in ("whisper-large-v3-turbo", "whisper-large-v3"):
+        try:
+            res = requests.post(
+                "https://groq.com",
+                headers={"Authorization": f"Bearer {groq_key}"},
+                files={"file": (fname, audio_bytes, mtype)},
+                data={
+                    "model": w_model,
+                    "prompt": context_hint,
+                    "temperature": "0.0",
+                    "response_format": "json",
+                },
+                timeout=30,
+            )
+            if res.status_code == 200:
+                txt = str(res.json().get("text", "")).strip()
+                if txt:
+                    return txt
+        except Exception:
+            pass
     return ""
 
 def synthesize_reply_audio(reply_text: str, lang_hint: str = "Auto-Detect Visitor Language"):
@@ -1102,7 +1113,7 @@ with tab_public:
                     if st.session_state.get("last_voice_sig") != audio_sig:
                         st.session_state["last_voice_sig"] = audio_sig
                         with st.spinner("🎧 Listening..."):
-                            voice_prompt = transcribe_voice_note(raw_audio)
+                            voice_prompt = transcribe_voice_note(raw_audio, getattr(audio_note, "name", "voice.wav"), getattr(audio_note, "type", "audio/wav"))
                         if not voice_prompt:
                             st.warning("Could not hear clearly — try again or type.")
         is_voice_turn = bool(voice_prompt and not typed_prompt)
@@ -1450,22 +1461,33 @@ def load_public_memories(client_id, limit):
         return [], f"unavailable ({type(error).__name__})"
 
 
-def transcribe_voice_note(audio_bytes: bytes) -> str:
+def transcribe_voice_note(audio_bytes: bytes, file_name: str = "voice.wav", mime_type: str = "audio/wav") -> str:
     groq_key = get_secret("GROQ_API_KEY")
-    if not groq_key or not audio_bytes:
+    if not groq_key or not audio_bytes or len(audio_bytes) < 400:
         return ""
-    try:
-        res = requests.post(
-            "https://groq.com",
-            headers={"Authorization": f"Bearer {groq_key}"},
-            files={"file": ("voice_query.wav", audio_bytes, "audio/wav")},
-            data={"model": "whisper-large-v3-turbo", "response_format": "json"},
-            timeout=25,
-        )
-        if res.status_code == 200:
-            return str(res.json().get("text", "")).strip()
-    except Exception:
-        pass
+    fname = (file_name or "voice.wav").strip()
+    mtype = (mime_type or "audio/wav").strip()
+    context_hint = f"{BUSINESS_NAME}, {LOCATION}, Ghana, GHS, delivery, appointment, price, Twi, Pidgin"
+    for w_model in ("whisper-large-v3-turbo", "whisper-large-v3"):
+        try:
+            res = requests.post(
+                "https://groq.com",
+                headers={"Authorization": f"Bearer {groq_key}"},
+                files={"file": (fname, audio_bytes, mtype)},
+                data={
+                    "model": w_model,
+                    "prompt": context_hint,
+                    "temperature": "0.0",
+                    "response_format": "json",
+                },
+                timeout=30,
+            )
+            if res.status_code == 200:
+                txt = str(res.json().get("text", "")).strip()
+                if txt:
+                    return txt
+        except Exception:
+            pass
     return ""
 
 def synthesize_reply_audio(reply_text: str, lang_hint: str = "Auto-Detect Visitor Language"):
@@ -1694,7 +1716,7 @@ with tab_public:
                     if st.session_state.get("last_voice_sig") != audio_sig:
                         st.session_state["last_voice_sig"] = audio_sig
                         with st.spinner("🎧 Listening..."):
-                            voice_prompt = transcribe_voice_note(raw_audio)
+                            voice_prompt = transcribe_voice_note(raw_audio, getattr(audio_note, "name", "voice.wav"), getattr(audio_note, "type", "audio/wav"))
                         if not voice_prompt:
                             st.warning("Could not hear clearly — try again or type.")
         is_voice_turn = bool(voice_prompt and not typed_prompt)
