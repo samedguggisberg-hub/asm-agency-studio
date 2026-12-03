@@ -2575,6 +2575,22 @@ with tab_portfolio:
     col_roster, col_leads = st.columns([1, 1.3])
     with col_roster:
         st.markdown("#### 🏢 Built Client Portfolio")
+        if len(saved_agents) > 1 and st.button("🧹 Remove Old Test Agents (Keep Kumasi Demo)", key="purge_old_test_agents"):
+            try:
+                import requests as _req
+                _u = _read_secret("SUPABASE_URL").rstrip("/")
+                _k = _read_secret("SUPABASE_KEY").strip()
+                _h = {"apikey": _k, "Content-Type": "application/json"}
+                if _k.startswith("eyJ"):
+                    _h["Authorization"] = f"Bearer {_k}"
+                _rows = _req.get(f"{_u}/rest/v1/agent_memory", headers=_h, params={"select": "id,content", "client_id": "eq.agency_portfolio", "memory_type": "eq.client_agent", "limit": 100}, timeout=12).json()
+                for _r in _rows:
+                    _c = str(_r.get("content", "")).lower()
+                    if "kumasi_care_pharmacy_mart" not in _c and "kumasi care pharmacy" not in _c:
+                        _req.delete(f"{_u}/rest/v1/agent_memory", headers=_h, params={"id": f"eq.{_r['id']}"}, timeout=12)
+                st.rerun()
+            except Exception as _exc:
+                st.error(f"Cleanup failed: {_exc}")
         if saved_agents:
             for idx, agent_rec in enumerate(saved_agents, start=1):
                 with st.container(border=True):
