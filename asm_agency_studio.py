@@ -2912,7 +2912,7 @@ with tab_portfolio:
         st.divider()
         with st.expander("📄 1-Click Client Proposal & Quote Generator", expanded=False):
             _p_client = st.text_input("Prospect / Business Name:", placeholder="e.g. Sreve Alangora", key="prop_client_name")
-            _p_pkg = st.selectbox("Package Tier:", ["Starter AI Concierge — GHS 1,200 ($95 USD)", "Pro Business Suite (Concierge + Sales BI) — GHS 2,500 ($195 USD)"], key="prop_pkg_tier")
+            _p_pkg = st.selectbox("Package Tier:", ["Starter AI Concierge Setup — GHS 350 ($30 USD)", "Pro Business Suite Setup (Concierge + Sales BI) — GHS 650 ($55 USD)"], key="prop_pkg_tier")
             if _p_client.strip():
                 _prop_txt = (
                     f"PROPOSAL: CUSTOM AI SYSTEM FOR {_p_client.strip().upper()}\n"
