@@ -858,28 +858,40 @@ def transcribe_voice_note(audio_bytes: bytes, file_name: str = "voice.wav", mime
         st.session_state["voice_err_hint"] = "Voice transcription needs GROQ_API_KEY in Streamlit Secrets — type your message below."
         return ""
     if not audio_bytes or len(audio_bytes) < 150:
-        st.session_state["voice_err_hint"] = "Recording was too short — hold/speak for 2–3 seconds and tap Stop."
+        st.session_state["voice_err_hint"] = "Recording was too short — speak for 2–3 seconds and tap Stop."
         return ""
-    fname = (file_name or "voice.wav").strip()
-    mtype = (mime_type or "audio/wav").strip()
+    hdr = audio_bytes[:4]
+    if hdr == b"RIFF":
+        fname, mtype = "voice.wav", "audio/wav"
+    elif hdr == b"OggS":
+        fname, mtype = "voice.ogg", "audio/ogg"
+    elif hdr == b"\x1aE\xdf\xa3":
+        fname, mtype = "voice.webm", "audio/webm"
+    else:
+        fname = (file_name or "voice.wav").strip()
+        mtype = (mime_type or "audio/wav").strip()
     for w_model in ("whisper-large-v3-turbo", "whisper-large-v3"):
-        try:
-            res = requests.post(
-                "https://groq.com",
-                headers={"Authorization": f"Bearer {groq_key}"},
-                files={"file": (fname, audio_bytes, mtype)},
-                data={"model": w_model, "response_format": "json"},
-                timeout=30,
-            )
-            if res.status_code == 200:
-                txt = str(res.json().get("text", "")).strip()
-                if txt:
-                    st.session_state["voice_err_hint"] = ""
-                    return txt
-            else:
-                st.session_state["voice_err_hint"] = f"Voice API status {res.status_code} — check GROQ_API_KEY in Secrets."
-        except Exception as exc:
-            st.session_state["voice_err_hint"] = f"Voice network error ({type(exc).__name__}) — try typing below."
+        for _attempt in range(2):
+            try:
+                res = requests.post(
+                    "https://groq.com",
+                    headers={"Authorization": f"Bearer {groq_key}"},
+                    files={"file": (fname, audio_bytes, mtype)},
+                    data={"model": w_model, "response_format": "json"},
+                    timeout=30,
+                )
+                if res.status_code == 200:
+                    txt = str(res.json().get("text", "")).strip()
+                    if txt:
+                        st.session_state["voice_err_hint"] = ""
+                        return txt
+                elif res.status_code in (500, 502, 503):
+                    continue
+                else:
+                    st.session_state["voice_err_hint"] = f"Voice API status {res.status_code} — please try again or type."
+                    break
+            except Exception as exc:
+                st.session_state["voice_err_hint"] = f"Voice network error ({type(exc).__name__}) — try typing below."
     return ""
 
 def synthesize_reply_audio(reply_text: str, lang_hint: str = "Auto-Detect Visitor Language"):
