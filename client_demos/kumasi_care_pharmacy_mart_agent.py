@@ -481,6 +481,11 @@ with tab_public:
                             if _auto_mp3:
                                 st.audio(_auto_mp3, format="audio/mp3", autoplay=True)
             st.session_state["chat_history"].append({"role": "assistant", "content": reply})
+        _last_a = next((m["content"] for m in reversed(st.session_state.get("chat_history", [])) if m.get("role") == "assistant"), "")
+        _wa_d = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
+        if _last_a and _wa_d and len(st.session_state.get("chat_history", [])) > 1:
+            _q_wa = urlunsplit(("https", "wa.me", "/" + _wa_d, "text=" + quote(f"Hi {BUSINESS_NAME}, following up on: {_last_a[:220]}"), ""))
+            st.link_button("📲 Continue This Inquiry on WhatsApp", _q_wa, use_container_width=True)
 
         wa_clean = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
         if wa_clean:

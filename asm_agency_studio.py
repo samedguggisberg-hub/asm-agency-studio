@@ -83,7 +83,9 @@ div[data-testid="stChatMessage"] {
 div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) {
     background: linear-gradient(135deg, rgba(13, 148, 136, 0.24), rgba(15, 118, 110, 0.18)) !important;
     border-color: rgba(20, 184, 166, 0.45) !important;
-    margin-left: 1.5rem !important;
+    margin-left: 2.5rem !important;
+    flex-direction: row-reverse !important;
+    text-align: right !important;
 }
 div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {
     margin-right: 1.5rem !important;
@@ -1012,7 +1014,9 @@ div[data-testid="stChatMessage"] {
 div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) {
     background: linear-gradient(135deg, rgba(13, 148, 136, 0.24), rgba(15, 118, 110, 0.18)) !important;
     border-color: rgba(20, 184, 166, 0.45) !important;
-    margin-left: 1.5rem !important;
+    margin-left: 2.5rem !important;
+    flex-direction: row-reverse !important;
+    text-align: right !important;
 }
 div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {
     margin-right: 1.5rem !important;
@@ -1133,6 +1137,11 @@ with tab_public:
                             if _auto_mp3:
                                 st.audio(_auto_mp3, format="audio/mp3", autoplay=True)
             st.session_state["chat_history"].append({"role": "assistant", "content": reply})
+        _last_a = next((m["content"] for m in reversed(st.session_state.get("chat_history", [])) if m.get("role") == "assistant"), "")
+        _wa_d = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
+        if _last_a and _wa_d and len(st.session_state.get("chat_history", [])) > 1:
+            _q_wa = urlunsplit(("https", "wa.me", "/" + _wa_d, "text=" + quote(f"Hi {BUSINESS_NAME}, following up on: {_last_a[:220]}"), ""))
+            st.link_button("📲 Continue This Inquiry on WhatsApp", _q_wa, use_container_width=True)
 
         wa_clean = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
         if wa_clean:
@@ -1611,7 +1620,9 @@ div[data-testid="stChatMessage"] {
 div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) {
     background: linear-gradient(135deg, rgba(13, 148, 136, 0.24), rgba(15, 118, 110, 0.18)) !important;
     border-color: rgba(20, 184, 166, 0.45) !important;
-    margin-left: 1.5rem !important;
+    margin-left: 2.5rem !important;
+    flex-direction: row-reverse !important;
+    text-align: right !important;
 }
 div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {
     margin-right: 1.5rem !important;
@@ -1735,6 +1746,11 @@ with tab_public:
                             if _auto_mp3:
                                 st.audio(_auto_mp3, format="audio/mp3", autoplay=True)
             st.session_state["chat_history"].append({"role": "assistant", "content": reply})
+        _last_a = next((m["content"] for m in reversed(st.session_state.get("chat_history", [])) if m.get("role") == "assistant"), "")
+        _wa_d = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
+        if _last_a and _wa_d and len(st.session_state.get("chat_history", [])) > 1:
+            _q_wa = urlunsplit(("https", "wa.me", "/" + _wa_d, "text=" + quote(f"Hi {BUSINESS_NAME}, following up on: {_last_a[:220]}"), ""))
+            st.link_button("📲 Continue This Inquiry on WhatsApp", _q_wa, use_container_width=True)
 
         wa_clean = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
         if wa_clean:
@@ -2155,7 +2171,9 @@ div[data-testid="stChatMessage"] {
 div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) {
     background: linear-gradient(135deg, rgba(13, 148, 136, 0.24), rgba(15, 118, 110, 0.18)) !important;
     border-color: rgba(20, 184, 166, 0.45) !important;
-    margin-left: 1.5rem !important;
+    margin-left: 2.5rem !important;
+    flex-direction: row-reverse !important;
+    text-align: right !important;
 }
 div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {
     margin-right: 1.5rem !important;
@@ -2881,8 +2899,16 @@ with tab_portfolio:
         if client_leads:
             for l_idx, lead_item in enumerate(client_leads, start=1):
                 with st.container(border=True):
-                    st.markdown(f"**Lead #{l_idx}**")
-                    st.text(str(lead_item))
+                    _lc1, _lc2 = st.columns([3, 1.2])
+                    with _lc1:
+                        st.markdown(f"**Lead #{l_idx}**")
+                        st.text(str(lead_item))
+                    with _lc2:
+                        _st_key = f"lead_st_{inspect_slug}_{l_idx}"
+                        _new_st = st.selectbox("Pipeline Stage:", ["🆕 New", "📞 Contacted", "✅ Won"], key=_st_key, label_visibility="collapsed")
+                        if st.button("Save Status", key=f"btn_{_st_key}", use_container_width=True):
+                            safe_save(client_id=inspect_slug, memory_type="lead_status_log", content=f"Lead #{l_idx} -> {_new_st} | {str(lead_item)[:120]}", mirror_sheets=False)
+                            st.toast(f"Lead #{l_idx} marked {_new_st}")
             safe_lead_rows = []
             for i, x in enumerate(client_leads, start=1):
                 cell = str(x).replace('"', "'")
