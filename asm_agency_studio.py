@@ -894,31 +894,41 @@ def transcribe_voice_note(audio_bytes: bytes, file_name: str = "voice.wav", mime
                 st.session_state["voice_err_hint"] = f"Voice network error ({type(exc).__name__}) — try typing below."
     return ""
 
-def synthesize_reply_audio(reply_text: str, lang_hint: str = "Auto-Detect Visitor Language"):
+def synthesize_reply_audio(reply_text: str, lang_hint: str = ""):
     clean_txt = re.sub(r"[\*#_`>\[\]]+", "", str(reply_text or "")).strip()
     if not clean_txt:
         return None
+    low = clean_txt.lower()
+    if any(w in low for w in ("akwaaba", "yɛwɔ", "nnuro", "hyehyɛ", "ojekoo", "wòezɔ", "antire", "sannu", "wetin", "dey for you", "edur fofor")):
+        return None
+    voice = "en-GH-AbeoNeural"
+    if any(w in low for w in ("bonjour", "voici", "bienvenue", "ordonnance", "livraison", "réservation")):
+        voice = "fr-FR-HenriNeural"
+    elif any(w in low for w in ("hola", "bienvenido", "recarga", "entrega", "reserva", "precios")):
+        voice = "es-ES-AlvaroNeural"
+    elif any(c in clean_txt for c in "ابتسعم"):
+        voice = "ar-SA-HamedNeural"
     try:
-        from io import BytesIO
-        from gtts import gTTS
-        lang_code = "en"
-        lh = (lang_hint or "").lower()
-        if "french" in lh:
-            lang_code = "fr"
-        elif "spanish" in lh:
-            lang_code = "es"
-        elif "arabic" in lh:
-            lang_code = "ar"
-        buf = BytesIO()
-        gTTS(text=clean_txt[:600], lang=lang_code, slow=False).write_to_fp(buf)
-        buf.seek(0)
-        return buf.getvalue()
+        import asyncio
+        import edge_tts
+        async def _gen(v_name: str) -> bytes:
+            comm = edge_tts.Communicate(clean_txt[:550], v_name)
+            chunks = []
+            async for ch in comm.stream():
+                if ch["type"] == "audio":
+                    chunks.append(ch["data"])
+            return b"".join(chunks)
+        try:
+            audio_out = asyncio.run(_gen(voice))
+        except Exception:
+            audio_out = asyncio.run(_gen("en-US-AndrewNeural"))
+        return audio_out if audio_out else None
     except Exception:
         return None
 
 def ask_concierge(messages, live_updates):
     updates_block = "\n".join(f"- {u}" for u in live_updates) if live_updates else "- Standard hours and pricing apply."
-    _lang_directive = "Detect the exact language or Ghanaian dialect the customer writes in (English, Asante Twi, Akuapem Twi, Fante, Ga, Ewe, Dagbani, Hausa, Ghanaian Pidgin, French, Spanish, or Arabic) and reply 100% in that same language."
+    _lang_directive = "Detect the exact language or Ghanaian dialect the customer writes in (English, Asante Twi, Akuapem Twi, Fante, Ga, Ewe, Dagbani, Hausa, Ghanaian Pidgin, French, Spanish, or Arabic) and reply 100% in that same language. If you do not recognize or support the language, reply in clear English by default."
     for _u in live_updates:
         if str(_u).startswith("IMPORTANT: Reply naturally in "):
             _lang_directive = str(_u) + " Write your entire response in that language."
@@ -1065,12 +1075,7 @@ with tab_public:
             st.rerun()
         st.caption(f"Live knowledge synced from: {mem_source}")
         st.markdown('<div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,rgba(13,148,136,0.25),rgba(15,23,42,0.95));border:1px solid rgba(45,212,191,0.32);border-radius:12px;padding:9px 14px;margin:4px 0 10px 0;"><div style="display:flex;align-items:center;gap:9px;"><span style="width:9px;height:9px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;display:inline-block;"></span><span style="font-weight:600;color:#f8fafc;font-size:0.92rem;">Live Online Concierge</span></div><span style="font-size:0.8rem;color:#5eead4;background:rgba(13,148,136,0.2);border:1px solid rgba(45,212,191,0.3);border-radius:999px;padding:2px 10px;">⚡ Avg reply &lt; 2s</span></div>', unsafe_allow_html=True)
-        chat_lang = st.radio(
-            "🌍 Preferred Reply Language:",
-            ["Auto-Detect Visitor Language"] + REPLY_LANGUAGES,
-            horizontal=True,
-            key="concierge_lang_choice",
-        )
+        chat_lang = "Auto-Detect Visitor Language"
 
         q1, q2, q3 = st.columns(3)
         quick_prompt = None
@@ -1505,7 +1510,7 @@ def synthesize_reply_audio(reply_text: str, lang_hint: str = "Auto-Detect Visito
 
 def ask_concierge(messages, live_updates):
     updates_block = "\n".join(f"- {u}" for u in live_updates) if live_updates else "- Standard hours and pricing apply."
-    _lang_directive = "Detect the exact language or Ghanaian dialect the customer writes in (English, Asante Twi, Akuapem Twi, Fante, Ga, Ewe, Dagbani, Hausa, Ghanaian Pidgin, French, Spanish, or Arabic) and reply 100% in that same language."
+    _lang_directive = "Detect the exact language or Ghanaian dialect the customer writes in (English, Asante Twi, Akuapem Twi, Fante, Ga, Ewe, Dagbani, Hausa, Ghanaian Pidgin, French, Spanish, or Arabic) and reply 100% in that same language. If you do not recognize or support the language, reply in clear English by default."
     for _u in live_updates:
         if str(_u).startswith("IMPORTANT: Reply naturally in "):
             _lang_directive = str(_u) + " Write your entire response in that language."

@@ -3,4 +3,4 @@ groq
 gspread
 requests
 streamlit
-gTTS
+edge-tts
