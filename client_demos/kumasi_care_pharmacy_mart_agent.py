@@ -254,7 +254,11 @@ def ask_concierge(messages, live_updates):
         "and encourage visitors to use the booking form on the right to lock in their slot.\n"
         "Rules: You are an automated assistant. If the answer is not in the details above, say you are not sure "
         "and suggest contacting the business. Never invent prices, hours or availability. Do not give medical, "
-        "legal or financial advice. Never share information about other customers or bookings."
+        "legal or financial advice. Never share information about other customers or bookings.\n"
+        "LANGUAGE RULE: Automatically detect the language or local dialect the customer writes in "
+        "(such as English, Asante Twi, Akuapem Twi, Fante, Ga, Ewe, Dagbani, Hausa, Ghanaian Pidgin, "
+        "French, Spanish, or Arabic) and ALWAYS reply naturally in that exact same language unless "
+        "an explicit reply language override is given in the live updates above."
     )
     ai_reply = call_groq_chat(system_prompt, messages, temperature=0.4, max_tokens=600)
     if ai_reply:
@@ -348,7 +352,7 @@ with tab_public:
         st.markdown('<div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,rgba(13,148,136,0.25),rgba(15,23,42,0.95));border:1px solid rgba(45,212,191,0.32);border-radius:12px;padding:9px 14px;margin:4px 0 10px 0;"><div style="display:flex;align-items:center;gap:9px;"><span style="width:9px;height:9px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;display:inline-block;"></span><span style="font-weight:600;color:#f8fafc;font-size:0.92rem;">Live Online Concierge</span></div><span style="font-size:0.8rem;color:#5eead4;background:rgba(13,148,136,0.2);border:1px solid rgba(45,212,191,0.3);border-radius:999px;padding:2px 10px;">⚡ Avg reply &lt; 2s</span></div>', unsafe_allow_html=True)
         chat_lang = st.radio(
             "🌍 Preferred Reply Language:",
-            ["English", "Ghanaian Pidgin", "Asante Twi"],
+            ["Auto-Detect Visitor Language", "English", "Asante Twi", "Ghanaian Pidgin"],
             horizontal=True,
             key="concierge_lang_choice",
         )
@@ -382,7 +386,7 @@ with tab_public:
                 with st.chat_message("assistant", avatar="🤖"):
                     with st.spinner("Checking details..."):
                         if allow_action("chat", 30, 300, 3600):
-                            _lang_note = f"IMPORTANT: Reply naturally in {chat_lang}." if chat_lang != "English" else ""
+                            _lang_note = f"IMPORTANT: Reply naturally in {chat_lang}." if chat_lang != "Auto-Detect Visitor Language" else ""
                             _mem_with_lang = ([_lang_note] + list(live_memories)) if _lang_note else live_memories
                             reply = ask_concierge(st.session_state["chat_history"][-8:], _mem_with_lang)
                         else:
