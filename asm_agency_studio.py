@@ -614,6 +614,24 @@ def render_db_key_panel(slug, key_prefix):
             (st.success if done else st.error)(msg)
 
 
+def detect_location_languages(location_text: str) -> list[str]:
+    loc = (location_text or "").lower()
+    if any(k in loc for k in ("kumasi", "antoa", "ejisu", "obuasi", "mampong", "konongo", "sunyani", "techiman", "ashanti", "bono")):
+        return ["English", "Asante Twi", "Ghanaian Pidgin"]
+    if any(k in loc for k in ("accra", "tema", "madina", "kasoa", "osu", "east legon", "spintex", "dansoman", "greater accra")):
+        return ["English", "Ga", "Twi", "Ghanaian Pidgin"]
+    if any(k in loc for k in ("takoradi", "sekondi", "cape coast", "tarkwa", "winneba", "elmina", "central", "western")):
+        return ["English", "Fante", "Ghanaian Pidgin"]
+    if any(k in loc for k in ("tamale", "bolgatanga", "wa", "yendi", "bawku", "northern", "savannah", "upper east", "upper west")):
+        return ["English", "Dagbani", "Hausa", "Ghanaian Pidgin"]
+    if any(k in loc for k in ("ho", "hohoe", "keta", "kpando", "aflao", "volta", "oti")):
+        return ["English", "Ewe", "Ghanaian Pidgin"]
+    if any(k in loc for k in ("koforidua", "nsawam", "nkawkaw", "akosombo", "eastern")):
+        return ["English", "Akuapem Twi", "Ghanaian Pidgin"]
+    if "ghana" in loc:
+        return ["English", "Ghanaian Pidgin", "Twi"]
+    return ["English", "French", "Spanish", "Arabic"]
+
 def build_deploy_zip(agent_filename, agent_code):
     base_dir = os.path.dirname(os.path.abspath(__file__))
     slug = agent_filename[: -len("_agent.py")] if agent_filename.endswith("_agent.py") else agent_filename
@@ -718,6 +736,7 @@ CLIENT_ID = __CLIENT_ID__
 BUSINESS_NAME = __BUSINESS_NAME__
 INDUSTRY = __INDUSTRY__
 LOCATION = __LOCATION__
+REPLY_LANGUAGES = __REPLY_LANGUAGES__
 BUSINESS_WHATSAPP = __BUSINESS_WHATSAPP__
 OWNER_EMAIL = __OWNER_EMAIL__
 SERVICES_INFO = __SERVICES_INFO__
@@ -981,7 +1000,7 @@ with tab_public:
         st.markdown('<div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,rgba(13,148,136,0.25),rgba(15,23,42,0.95));border:1px solid rgba(45,212,191,0.32);border-radius:12px;padding:9px 14px;margin:4px 0 10px 0;"><div style="display:flex;align-items:center;gap:9px;"><span style="width:9px;height:9px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;display:inline-block;"></span><span style="font-weight:600;color:#f8fafc;font-size:0.92rem;">Live Online Concierge</span></div><span style="font-size:0.8rem;color:#5eead4;background:rgba(13,148,136,0.2);border:1px solid rgba(45,212,191,0.3);border-radius:999px;padding:2px 10px;">⚡ Avg reply &lt; 2s</span></div>', unsafe_allow_html=True)
         chat_lang = st.radio(
             "🌍 Preferred Reply Language:",
-            ["English", "Ghanaian Pidgin", "Asante Twi"],
+            REPLY_LANGUAGES,
             horizontal=True,
             key="concierge_lang_choice",
         )
@@ -1201,6 +1220,7 @@ CLIENT_ID = __CLIENT_ID__
 BUSINESS_NAME = __BUSINESS_NAME__
 INDUSTRY = __INDUSTRY__
 LOCATION = __LOCATION__
+REPLY_LANGUAGES = __REPLY_LANGUAGES__
 BUSINESS_WHATSAPP = __BUSINESS_WHATSAPP__
 OWNER_EMAIL = __OWNER_EMAIL__
 SERVICES_INFO = __SERVICES_INFO__
@@ -1768,6 +1788,7 @@ CLIENT_ID = __CLIENT_ID__
 BUSINESS_NAME = __BUSINESS_NAME__
 INDUSTRY = __INDUSTRY__
 LOCATION = __LOCATION__
+REPLY_LANGUAGES = __REPLY_LANGUAGES__
 SERVICES_INFO = __SERVICES_INFO__
 ACCENT_COLOR = __ACCENT_COLOR__
 STAFF_PIN_SALT = __STAFF_PIN_SALT__
@@ -2336,6 +2357,7 @@ with tab_factory:
                 "__BUSINESS_NAME__": json.dumps(name),
                 "__INDUSTRY__": json.dumps(industry),
                 "__LOCATION__": json.dumps(location),
+                "__REPLY_LANGUAGES__": json.dumps(detect_location_languages(location)),
                 "__BUSINESS_WHATSAPP__": json.dumps(whatsapp_num),
                 "__OWNER_EMAIL__": json.dumps(owner_email),
                 "__SERVICES_INFO__": json.dumps(final_services),
