@@ -487,6 +487,18 @@ with tab_public:
             _q_wa = urlunsplit(("https", "wa.me", "/" + _wa_d, "text=" + quote(f"Hi {BUSINESS_NAME}, following up on: {_last_a[:220]}"), ""))
             st.link_button("📲 Continue This Inquiry on WhatsApp", _q_wa, use_container_width=True)
 
+        with st.expander("📎 Attach Prescription, Photo or MoMo Receipt", expanded=False):
+            _doc = st.file_uploader("Upload image or PDF (max 5 MB):", type=["png", "jpg", "jpeg", "webp", "pdf"], key="chat_doc_upload")
+            _doc_note = st.text_input("Optional note (e.g. MoMo Ref ID or delivery address):", key="chat_doc_note")
+            if _doc is not None and st.button("📤 Send Attachment to Staff & WhatsApp", key="send_chat_doc_btn", use_container_width=True):
+                _ref_txt = f"Attachment: {_doc.name} ({round(_doc.size/1024, 1)} KB) | Note: {_doc_note.strip() or 'None'}"
+                save_memory(CLIENT_ID, "lead_log", _ref_txt)
+                st.success(f"Received `{_doc.name}`! Staff can see this in the Owner Portal.")
+                _wa_u = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
+                if _wa_u:
+                    _wlink = urlunsplit(("https", "wa.me", "/" + _wa_u, "text=" + quote(f"Hello {BUSINESS_NAME}, I just uploaded {_doc.name} ({_doc_note.strip() or 'see details'})."), ""))
+                    st.link_button("📲 Share File Note on WhatsApp", _wlink, use_container_width=True)
+
         wa_clean = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
         if wa_clean:
             direct_wa = urlunsplit(
@@ -556,6 +568,18 @@ with tab_public:
                 ok, backend_msg = save_memory(CLIENT_ID, "lead_log", summary_text)
                 if ok:
                     st.success(f"Request saved ({backend_msg})!")
+                    _rcpt_html = (
+                        f"<html><body style='font-family:Arial,sans-serif;max-width:520px;margin:24px auto;padding:20px;border:1px solid #cbd5e1;border-radius:12px;'>"
+                        f"<h2 style='margin:0 0 6px;color:#0f172a;'>{html.escape(BUSINESS_NAME)}</h2>"
+                        f"<p style='margin:0 0 14px;color:#475569;font-size:13px;'>{html.escape(LOCATION)} &bull; Official Booking &amp; Order Receipt</p><hr/>"
+                        f"<p><strong>Customer:</strong> {html.escape(cust_name.strip())}<br/>"
+                        f"<strong>Phone / WhatsApp:</strong> {html.escape(formatted_phone)}<br/>"
+                        f"<strong>Scheduled Date &amp; Time:</strong> {appt_dt.strftime('%Y-%m-%d %H:%M')}<br/>"
+                        f"<strong>Service / Order Details:</strong> {html.escape(details.strip() or CONVERSION_GOAL)}</p><hr/>"
+                        f"<p style='font-size:12px;color:#64748b;'>Generated automatically by ASM DigPro AI Concierge. Open in any browser and press Ctrl+P to save as PDF.</p>"
+                        f"</body></html>"
+                    )
+                    st.download_button("🧾 Download Printable Receipt (Print / Save PDF)", data=_rcpt_html.encode("utf-8"), file_name=f"{CLIENT_ID}_receipt.html", mime="text/html", use_container_width=True)
                 else:
                     st.error(f"Could not save lead: {backend_msg}")
                 try:
