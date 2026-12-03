@@ -641,7 +641,7 @@ def build_deploy_zip(agent_filename, agent_code):
         zf.writestr("requirements.txt", REQUIREMENTS_TEXT)
         zf.writestr("README.md", deploy_readme(agent_filename, slug))
         zf.writestr("secrets.toml.example", secrets_example(slug))
-        for helper_file in ("cloud_memory.py", "global_booking.py"):
+        for helper_file in ("cloud_memory.py", "global_booking.py", "multilingual_fallback.py"):
             helper_path = os.path.join(base_dir, helper_file)
             if os.path.exists(helper_path):
                 zf.write(helper_path, arcname=helper_file)
@@ -951,30 +951,8 @@ def ask_concierge(messages, live_updates):
             except Exception:
                 continue
 
-    last_q = str(messages[-1].get("content", "")).lower() if messages else ""
-    matched = [
-        line.strip()
-        for line in SERVICES_INFO.splitlines()
-        if any(w in line.lower() for w in last_q.split() if len(w) > 3)
-    ]
-    _explicit_lang = ""
-    for _u in live_updates:
-        if str(_u).startswith("IMPORTANT: Reply naturally in "):
-            _explicit_lang = str(_u).replace("IMPORTANT: Reply naturally in ", "").rstrip(".").lower()
-            break
-    _is_twi = ("twi" in _explicit_lang) or any(w in last_q for w in ("mepɛ", "mepe", "ɛyɛ", "eye", "sɛn", "sen", "asem", "asɛm", "nnuro", "akwaaba", "medaase"))
-    _is_pidgin = ("pidgin" in _explicit_lang) or any(w in last_q for w in ("abeg", "dey", "wahala", "make i", "wetin", "una", "chop"))
-    if _is_twi:
-        if matched:
-            return "Akwaaba! Nea yɛwɔ ne ne bo nie:\n" + "\n".join(matched) + "\n\nWo pɛ sɛ wo kra bi a, hyehyɛ booking form no anaa mia WhatsApp button no."
-        return f"Akwaaba ba {BUSINESS_NAME}! Yɛn nnwuma ne ne bo nie:\n{SERVICES_INFO}\n\nHyehyɛ booking form no anaa kasa kyerɛ yɛn wɔ WhatsApp so."
-    if _is_pidgin:
-        if matched:
-            return "We dey for you! Check de prices wey match wetin you ask:\n" + "\n".join(matched) + "\n\nFill de booking form or tap WhatsApp button make we sort you out sharp-sharp."
-        return f"Welcome to {BUSINESS_NAME}! Check our services and prices:\n{SERVICES_INFO}\n\nFill de booking form or message us on WhatsApp direct."
-    if matched:
-        return "Yes! Here are our matching details:\n" + "\n".join(matched)
-    return f"Thank you for reaching out to {BUSINESS_NAME}!\n{SERVICES_INFO}\n\nComplete the booking form to schedule."
+    from multilingual_fallback import multilingual_fallback
+    return multilingual_fallback(BUSINESS_NAME, SERVICES_INFO, messages, live_updates)
 
 client_link_html = (
     f' &bull; <a href="{html.escape(CLIENT_URL, quote=True)}" target="_blank" '
@@ -2502,7 +2480,7 @@ with tab_factory:
                     "The website link was left out because it is not a valid http(s) address."
                 )
             if not is_chart_mode and not os.path.exists(
-                os.path.join(os.path.dirname(os.path.abspath(__file__)), "global_booking.py")
+                os.path.join(os.path.dirname(os.path.abspath(__file__)), "global_booking.py", "multilingual_fallback.py")
             ):
                 result["warnings"].append(
                     "global_booking.py was not found next to the studio, so the ZIP cannot include it. "
