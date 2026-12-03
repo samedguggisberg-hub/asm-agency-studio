@@ -1691,6 +1691,7 @@ with tab_public:
             ]
             st.rerun()
         st.caption(f"Live knowledge synced from: {mem_source}")
+        st.markdown('<div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,rgba(13,148,136,0.25),rgba(15,23,42,0.95));border:1px solid rgba(45,212,191,0.32);border-radius:12px;padding:9px 14px;margin:4px 0 10px 0;"><div style="display:flex;align-items:center;gap:9px;"><span style="width:9px;height:9px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;display:inline-block;"></span><span style="font-weight:600;color:#f8fafc;font-size:0.92rem;">Live Online Concierge</span></div><span style="font-size:0.8rem;color:#5eead4;background:rgba(13,148,136,0.2);border:1px solid rgba(45,212,191,0.3);border-radius:999px;padding:2px 10px;">⚡ Avg reply &lt; 2s</span></div>', unsafe_allow_html=True)
 
         q1, q2, q3 = st.columns(3)
         quick_prompt = None
