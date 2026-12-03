@@ -750,11 +750,11 @@ WHITE_LABEL = __WHITE_LABEL__
 
 
 def get_secret(name, default=""):
-    val = os.environ.get(name, "").strip()
+    val = os.environ.get(name, "").strip().strip('"').strip("'")
     if val:
         return val
     try:
-        return str(st.secrets.get(name, default)).strip()
+        return str(st.secrets.get(name, default)).strip().strip('"').strip("'")
     except Exception:
         return default
 
@@ -894,7 +894,13 @@ def synthesize_reply_audio(reply_text: str, lang_hint: str = "Auto-Detect Visito
 
 def ask_concierge(messages, live_updates):
     updates_block = "\n".join(f"- {u}" for u in live_updates) if live_updates else "- Standard hours and pricing apply."
+    _lang_directive = "Detect the exact language or Ghanaian dialect the customer writes in (English, Asante Twi, Akuapem Twi, Fante, Ga, Ewe, Dagbani, Hausa, Ghanaian Pidgin, French, Spanish, or Arabic) and reply 100% in that same language."
+    for _u in live_updates:
+        if str(_u).startswith("IMPORTANT: Reply naturally in "):
+            _lang_directive = str(_u) + " Write your entire response in that language."
+            break
     system_prompt = (
+        f"CRITICAL LANGUAGE INSTRUCTION: {_lang_directive}\n"
         f"You are the friendly, professional AI concierge for {BUSINESS_NAME} ({INDUSTRY}) in {LOCATION}.\n"
         f"Services, Prices & Hours:\n{SERVICES_INFO}\n\n"
         f"Live Business Updates & FAQs:\n{updates_block}\n\n"
@@ -940,6 +946,21 @@ def ask_concierge(messages, live_updates):
         for line in SERVICES_INFO.splitlines()
         if any(w in line.lower() for w in last_q.split() if len(w) > 3)
     ]
+    _explicit_lang = ""
+    for _u in live_updates:
+        if str(_u).startswith("IMPORTANT: Reply naturally in "):
+            _explicit_lang = str(_u).replace("IMPORTANT: Reply naturally in ", "").rstrip(".").lower()
+            break
+    _is_twi = ("twi" in _explicit_lang) or any(w in last_q for w in ("mepɛ", "mepe", "ɛyɛ", "eye", "sɛn", "sen", "asem", "asɛm", "nnuro", "akwaaba", "medaase"))
+    _is_pidgin = ("pidgin" in _explicit_lang) or any(w in last_q for w in ("abeg", "dey", "wahala", "make i", "wetin", "una", "chop"))
+    if _is_twi:
+        if matched:
+            return "Akwaaba! Nea yɛwɔ ne ne bo nie:\n" + "\n".join(matched) + "\n\nWo pɛ sɛ wo kra bi a, hyehyɛ booking form no anaa mia WhatsApp button no."
+        return f"Akwaaba ba {BUSINESS_NAME}! Yɛn nnwuma ne ne bo nie:\n{SERVICES_INFO}\n\nHyehyɛ booking form no anaa kasa kyerɛ yɛn wɔ WhatsApp so."
+    if _is_pidgin:
+        if matched:
+            return "We dey for you! Check de prices wey match wetin you ask:\n" + "\n".join(matched) + "\n\nFill de booking form or tap WhatsApp button make we sort you out sharp-sharp."
+        return f"Welcome to {BUSINESS_NAME}! Check our services and prices:\n{SERVICES_INFO}\n\nFill de booking form or message us on WhatsApp direct."
     if matched:
         return "Yes! Here are our matching details:\n" + "\n".join(matched)
     return f"Thank you for reaching out to {BUSINESS_NAME}!\n{SERVICES_INFO}\n\nComplete the booking form to schedule."
@@ -1302,11 +1323,11 @@ WHITE_LABEL = __WHITE_LABEL__
 
 
 def get_secret(name, default=""):
-    val = os.environ.get(name, "").strip()
+    val = os.environ.get(name, "").strip().strip('"').strip("'")
     if val:
         return val
     try:
-        return str(st.secrets.get(name, default)).strip()
+        return str(st.secrets.get(name, default)).strip().strip('"').strip("'")
     except Exception:
         return default
 
@@ -1476,7 +1497,13 @@ def synthesize_reply_audio(reply_text: str, lang_hint: str = "Auto-Detect Visito
 
 def ask_concierge(messages, live_updates):
     updates_block = "\n".join(f"- {u}" for u in live_updates) if live_updates else "- Standard hours and pricing apply."
+    _lang_directive = "Detect the exact language or Ghanaian dialect the customer writes in (English, Asante Twi, Akuapem Twi, Fante, Ga, Ewe, Dagbani, Hausa, Ghanaian Pidgin, French, Spanish, or Arabic) and reply 100% in that same language."
+    for _u in live_updates:
+        if str(_u).startswith("IMPORTANT: Reply naturally in "):
+            _lang_directive = str(_u) + " Write your entire response in that language."
+            break
     system_prompt = (
+        f"CRITICAL LANGUAGE INSTRUCTION: {_lang_directive}\n"
         f"You are the friendly, professional AI concierge for {BUSINESS_NAME} ({INDUSTRY}) in {LOCATION}.\n"
         f"Services, Prices & Hours:\n{SERVICES_INFO}\n\n"
         f"Live Business Updates & FAQs:\n{updates_block}\n\n"
@@ -1499,6 +1526,21 @@ def ask_concierge(messages, live_updates):
         for line in SERVICES_INFO.splitlines()
         if any(w in line.lower() for w in last_q.split() if len(w) > 3)
     ]
+    _explicit_lang = ""
+    for _u in live_updates:
+        if str(_u).startswith("IMPORTANT: Reply naturally in "):
+            _explicit_lang = str(_u).replace("IMPORTANT: Reply naturally in ", "").rstrip(".").lower()
+            break
+    _is_twi = ("twi" in _explicit_lang) or any(w in last_q for w in ("mepɛ", "mepe", "ɛyɛ", "eye", "sɛn", "sen", "asem", "asɛm", "nnuro", "akwaaba", "medaase"))
+    _is_pidgin = ("pidgin" in _explicit_lang) or any(w in last_q for w in ("abeg", "dey", "wahala", "make i", "wetin", "una", "chop"))
+    if _is_twi:
+        if matched:
+            return "Akwaaba! Nea yɛwɔ ne ne bo nie:\n" + "\n".join(matched) + "\n\nWo pɛ sɛ wo kra bi a, hyehyɛ booking form no anaa mia WhatsApp button no."
+        return f"Akwaaba ba {BUSINESS_NAME}! Yɛn nnwuma ne ne bo nie:\n{SERVICES_INFO}\n\nHyehyɛ booking form no anaa kasa kyerɛ yɛn wɔ WhatsApp so."
+    if _is_pidgin:
+        if matched:
+            return "We dey for you! Check de prices wey match wetin you ask:\n" + "\n".join(matched) + "\n\nFill de booking form or tap WhatsApp button make we sort you out sharp-sharp."
+        return f"Welcome to {BUSINESS_NAME}! Check our services and prices:\n{SERVICES_INFO}\n\nFill de booking form or message us on WhatsApp direct."
     if matched:
         return "Yes! Here are our matching details:\n" + "\n".join(matched)
     return f"Thank you for reaching out to {BUSINESS_NAME}!\n{SERVICES_INFO}\n\nComplete the booking form to schedule."
@@ -1935,11 +1977,11 @@ CLIENT_URL = __CLIENT_URL__
 WHITE_LABEL = __WHITE_LABEL__
 
 def get_secret(name, default=""):
-    val = os.environ.get(name, "").strip()
+    val = os.environ.get(name, "").strip().strip('"').strip("'")
     if val:
         return val
     try:
-        return str(st.secrets.get(name, default)).strip()
+        return str(st.secrets.get(name, default)).strip().strip('"').strip("'")
     except Exception:
         return default
 
