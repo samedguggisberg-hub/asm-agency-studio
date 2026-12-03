@@ -493,7 +493,7 @@ with tab_public:
         st.subheader(f"📅 {CONVERSION_GOAL}")
         with st.container(border=True):
             st.markdown("**Services & Hours**")
-            st.text(SERVICES_INFO)
+            st.markdown(SERVICES_INFO)
             _catalog_items = {}
             for _raw_ln in SERVICES_INFO.splitlines():
                 _m_price = re.search(r"\*\*([^*]+)\*\*.*?(?:GHS|₵)\s*(\d+(?:\.\d+)?)", _raw_ln, flags=re.I)

@@ -1145,7 +1145,7 @@ with tab_public:
         st.subheader(f"📅 {CONVERSION_GOAL}")
         with st.container(border=True):
             st.markdown("**Services & Hours**")
-            st.text(SERVICES_INFO)
+            st.markdown(SERVICES_INFO)
             _catalog_items = {}
             for _raw_ln in SERVICES_INFO.splitlines():
                 _m_price = re.search(r"\*\*([^*]+)\*\*.*?(?:GHS|₵)\s*(\d+(?:\.\d+)?)", _raw_ln, flags=re.I)
@@ -1459,52 +1459,75 @@ def load_public_memories(client_id, limit):
 
 def transcribe_voice_note(audio_bytes: bytes, file_name: str = "voice.wav", mime_type: str = "audio/wav") -> str:
     groq_key = get_secret("GROQ_API_KEY")
-    if not groq_key or not audio_bytes or len(audio_bytes) < 400:
+    if not groq_key:
+        st.session_state["voice_err_hint"] = "Voice transcription needs GROQ_API_KEY in Streamlit Secrets — type your message below."
         return ""
-    fname = (file_name or "voice.wav").strip()
-    mtype = (mime_type or "audio/wav").strip()
-    context_hint = f"{BUSINESS_NAME}, {LOCATION}, Ghana, GHS, delivery, appointment, price, Twi, Pidgin"
+    if not audio_bytes or len(audio_bytes) < 150:
+        st.session_state["voice_err_hint"] = "Recording was too short — speak for 2–3 seconds and tap Stop."
+        return ""
+    hdr = audio_bytes[:4]
+    if hdr == b"RIFF":
+        fname, mtype = "voice.wav", "audio/wav"
+    elif hdr == b"OggS":
+        fname, mtype = "voice.ogg", "audio/ogg"
+    elif hdr == b"\x1aE\xdf\xa3":
+        fname, mtype = "voice.webm", "audio/webm"
+    else:
+        fname = (file_name or "voice.wav").strip()
+        mtype = (mime_type or "audio/wav").strip()
     for w_model in ("whisper-large-v3-turbo", "whisper-large-v3"):
-        try:
-            res = requests.post(
-                "https://groq.com",
-                headers={"Authorization": f"Bearer {groq_key}"},
-                files={"file": (fname, audio_bytes, mtype)},
-                data={
-                    "model": w_model,
-                    "prompt": context_hint,
-                    "temperature": "0.0",
-                    "response_format": "json",
-                },
-                timeout=30,
-            )
-            if res.status_code == 200:
-                txt = str(res.json().get("text", "")).strip()
-                if txt:
-                    return txt
-        except Exception:
-            pass
+        for _attempt in range(2):
+            try:
+                res = requests.post(
+                    GROQ_CHAT_URL.replace("/chat/completions", "/audio/transcriptions"),
+                    headers={"Authorization": f"Bearer {groq_key}"},
+                    files={"file": (fname, audio_bytes, mtype)},
+                    data={"model": w_model, "response_format": "json"},
+                    timeout=30,
+                )
+                if res.status_code == 200:
+                    txt = str(res.json().get("text", "")).strip()
+                    if txt:
+                        st.session_state["voice_err_hint"] = ""
+                        return txt
+                elif res.status_code in (500, 502, 503):
+                    continue
+                else:
+                    st.session_state["voice_err_hint"] = f"Voice API status {res.status_code} — please try again or type."
+                    break
+            except Exception as exc:
+                st.session_state["voice_err_hint"] = f"Voice network error ({type(exc).__name__}) — try typing below."
     return ""
 
-def synthesize_reply_audio(reply_text: str, lang_hint: str = "Auto-Detect Visitor Language"):
+def synthesize_reply_audio(reply_text: str, lang_hint: str = ""):
     clean_txt = re.sub(r"[\*#_`>\[\]]+", "", str(reply_text or "")).strip()
     if not clean_txt:
         return None
+    low = clean_txt.lower()
+    if any(w in low for w in ("akwaaba", "yɛwɔ", "nnuro", "hyehyɛ", "ojekoo", "wòezɔ", "antire", "sannu", "wetin", "dey for you", "edur fofor")):
+        return None
+    voice = "en-GH-AbeoNeural"
+    if any(w in low for w in ("bonjour", "voici", "bienvenue", "ordonnance", "livraison", "réservation")):
+        voice = "fr-FR-HenriNeural"
+    elif any(w in low for w in ("hola", "bienvenido", "recarga", "entrega", "reserva", "precios")):
+        voice = "es-ES-AlvaroNeural"
+    elif any(c in clean_txt for c in "ابتسعم"):
+        voice = "ar-SA-HamedNeural"
     try:
-        from io import BytesIO
-        from gtts import gTTS
-        lang_code = "en"
-        lh = (lang_hint or "").lower()
-        if "french" in lh:
-            lang_code = "fr"
-        elif "spanish" in lh:
-            lang_code = "es"
-        elif "arabic" in lh:
-            lang_code = "ar"
-        buf = BytesIO()
-        gTTS(text=clean_txt[:600], lang=lang_code, slow=False).write_to_fp(buf)
-        buf.seek(0)
-        return buf.getvalue()
+        import asyncio
+        import edge_tts
+        async def _gen(v_name: str) -> bytes:
+            comm = edge_tts.Communicate(clean_txt[:550], v_name)
+            chunks = []
+            async for ch in comm.stream():
+                if ch["type"] == "audio":
+                    chunks.append(ch["data"])
+            return b"".join(chunks)
+        try:
+            audio_out = asyncio.run(_gen(voice))
+        except Exception:
+            audio_out = asyncio.run(_gen("en-US-AndrewNeural"))
+        return audio_out if audio_out else None
     except Exception:
         return None
 
@@ -1533,30 +1556,8 @@ def ask_concierge(messages, live_updates):
     ai_reply = call_groq_chat(system_prompt, messages, temperature=0.4, max_tokens=600)
     if ai_reply:
         return ai_reply
-    last_q = str(messages[-1].get("content", "")).lower() if messages else ""
-    matched = [
-        line.strip()
-        for line in SERVICES_INFO.splitlines()
-        if any(w in line.lower() for w in last_q.split() if len(w) > 3)
-    ]
-    _explicit_lang = ""
-    for _u in live_updates:
-        if str(_u).startswith("IMPORTANT: Reply naturally in "):
-            _explicit_lang = str(_u).replace("IMPORTANT: Reply naturally in ", "").rstrip(".").lower()
-            break
-    _is_twi = ("twi" in _explicit_lang) or any(w in last_q for w in ("mepɛ", "mepe", "ɛyɛ", "eye", "sɛn", "sen", "asem", "asɛm", "nnuro", "akwaaba", "medaase"))
-    _is_pidgin = ("pidgin" in _explicit_lang) or any(w in last_q for w in ("abeg", "dey", "wahala", "make i", "wetin", "una", "chop"))
-    if _is_twi:
-        if matched:
-            return "Akwaaba! Nea yɛwɔ ne ne bo nie:\n" + "\n".join(matched) + "\n\nWo pɛ sɛ wo kra bi a, hyehyɛ booking form no anaa mia WhatsApp button no."
-        return f"Akwaaba ba {BUSINESS_NAME}! Yɛn nnwuma ne ne bo nie:\n{SERVICES_INFO}\n\nHyehyɛ booking form no anaa kasa kyerɛ yɛn wɔ WhatsApp so."
-    if _is_pidgin:
-        if matched:
-            return "We dey for you! Check de prices wey match wetin you ask:\n" + "\n".join(matched) + "\n\nFill de booking form or tap WhatsApp button make we sort you out sharp-sharp."
-        return f"Welcome to {BUSINESS_NAME}! Check our services and prices:\n{SERVICES_INFO}\n\nFill de booking form or message us on WhatsApp direct."
-    if matched:
-        return "Yes! Here are our matching details:\n" + "\n".join(matched)
-    return f"Thank you for reaching out to {BUSINESS_NAME}!\n{SERVICES_INFO}\n\nComplete the booking form to schedule."
+    from multilingual_fallback import multilingual_fallback
+    return multilingual_fallback(BUSINESS_NAME, SERVICES_INFO, messages, live_updates)
 
 
 def analyze_with_ai(summary_text, user_question, business_notes):
@@ -1746,7 +1747,7 @@ with tab_public:
         st.subheader(f"📅 {CONVERSION_GOAL}")
         with st.container(border=True):
             st.markdown("**Services & Hours**")
-            st.text(SERVICES_INFO)
+            st.markdown(SERVICES_INFO)
 
         st.caption(f"Your details are used only to respond to this request. Contact {BUSINESS_NAME} to ask for them to be removed.")
         with st.form("booking_form", clear_on_submit=False):
@@ -2498,7 +2499,7 @@ with tab_factory:
                     "The website link was left out because it is not a valid http(s) address."
                 )
             if not is_chart_mode and not os.path.exists(
-                os.path.join(os.path.dirname(os.path.abspath(__file__)), "global_booking.py", "multilingual_fallback.py")
+                os.path.join(os.path.dirname(os.path.abspath(__file__)), "global_booking.py")
             ):
                 result["warnings"].append(
                     "global_booking.py was not found next to the studio, so the ZIP cannot include it. "
