@@ -244,6 +244,46 @@ def load_public_memories(client_id, limit):
         return [], f"unavailable ({type(error).__name__})"
 
 
+def transcribe_voice_note(audio_bytes: bytes) -> str:
+    groq_key = get_secret("GROQ_API_KEY")
+    if not groq_key or not audio_bytes:
+        return ""
+    try:
+        res = requests.post(
+            "https://groq.com",
+            headers={"Authorization": f"Bearer {groq_key}"},
+            files={"file": ("voice_query.wav", audio_bytes, "audio/wav")},
+            data={"model": "whisper-large-v3-turbo", "response_format": "json"},
+            timeout=25,
+        )
+        if res.status_code == 200:
+            return str(res.json().get("text", "")).strip()
+    except Exception:
+        pass
+    return ""
+
+def synthesize_reply_audio(reply_text: str, lang_hint: str = "Auto-Detect Visitor Language"):
+    clean_txt = re.sub(r"[\*#_`>\[\]]+", "", str(reply_text or "")).strip()
+    if not clean_txt:
+        return None
+    try:
+        from io import BytesIO
+        from gtts import gTTS
+        lang_code = "en"
+        lh = (lang_hint or "").lower()
+        if "french" in lh:
+            lang_code = "fr"
+        elif "spanish" in lh:
+            lang_code = "es"
+        elif "arabic" in lh:
+            lang_code = "ar"
+        buf = BytesIO()
+        gTTS(text=clean_txt[:600], lang=lang_code, slow=False).write_to_fp(buf)
+        buf.seek(0)
+        return buf.getvalue()
+    except Exception:
+        return None
+
 def ask_concierge(messages, live_updates):
     updates_block = "\n".join(f"- {u}" for u in live_updates) if live_updates else "- Standard hours and pricing apply."
     system_prompt = (
@@ -377,7 +417,19 @@ with tab_public:
                 st.chat_message(m["role"], avatar=icon).write(m["content"])
 
         typed_prompt = st.chat_input("Ask about services, prices, or availability...")
-        active_prompt = typed_prompt or quick_prompt
+        voice_prompt = None
+        if hasattr(st, "audio_input"):
+            audio_note = st.audio_input("🎙️ Or tap the mic to ask by voice", key="concierge_voice_mic")
+            if audio_note is not None:
+                raw_audio = audio_note.getvalue()
+                audio_sig = hashlib.sha256(raw_audio).hexdigest()
+                if st.session_state.get("last_voice_sig") != audio_sig:
+                    st.session_state["last_voice_sig"] = audio_sig
+                    with st.spinner("🎧 Listening & transcribing voice..."):
+                        voice_prompt = transcribe_voice_note(raw_audio)
+                    if not voice_prompt:
+                        st.warning("Could not transcribe voice note. Please try speaking closer or type your question.")
+        active_prompt = typed_prompt or voice_prompt or quick_prompt
         active_prompt = active_prompt[:500] if active_prompt else active_prompt
         if active_prompt:
             st.session_state["chat_history"].append({"role": "user", "content": active_prompt})
@@ -393,6 +445,19 @@ with tab_public:
                             reply = RATE_LIMIT_REPLY
                         st.write(reply)
             st.session_state["chat_history"].append({"role": "assistant", "content": reply})
+
+        _last_bot_msg = next(
+            (m["content"] for m in reversed(st.session_state.get("chat_history", [])) if m.get("role") == "assistant"),
+            "",
+        )
+        if _last_bot_msg:
+            if st.button("🔊 Listen to Latest Reply", key="tts_play_latest_btn", use_container_width=True):
+                with st.spinner("🔊 Generating voice audio..."):
+                    _audio_mp3 = synthesize_reply_audio(_last_bot_msg, chat_lang)
+                if _audio_mp3:
+                    st.audio(_audio_mp3, format="audio/mp3", autoplay=True)
+                else:
+                    st.info("Voice playback is warming up — please try again in a moment.")
 
         wa_clean = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
         if wa_clean:
