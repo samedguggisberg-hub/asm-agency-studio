@@ -1,3 +1,8 @@
+"""ASM DigPro Local Browser & Port Router.
+Automatically routes local desktop launches to dedicated ports (Chrome -> 8501, Edge -> 8502)
+and safely bypasses routing when running on Streamlit Community Cloud.
+"""
+
 import os, socket, subprocess, sys, time
 
 def _detect_browser_and_port():

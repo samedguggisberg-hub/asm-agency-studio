@@ -1,3 +1,8 @@
+"""ASM DigPro Multilingual Offline Translator & Keyword Router.
+Supports Ghanaian languages (Asante Twi, Fante, Ga, Ewe, Dagbani, Hausa, Pidgin)
+and global languages (English, French, Spanish, Arabic) with English default.
+"""
+
 import re
 SYN = {"nnuro":"prescription medicine","aduru":"prescription medicine","edur":"prescription medicine","tsɛ":"prescription medicine","atike":"prescription medicine","magani":"prescription medicine","tim":"prescription medicine","médicament":"prescription medicine","medicamento":"prescription medicine","دواء":"prescription medicine","malaria":"malaria rapid test","mogya":"blood pressure","tension":"blood pressure","anim":"skincare","honam":"skincare","peau":"skincare","piel":"skincare","fie":"delivery","livraison":"delivery","entrega":"delivery","توصيل":"delivery","dɔn":"hours","bere":"hours","heures":"hours","horario":"hours","ساعات":"hours"}
 TRIG = {"twi":("mepɛ","mepe","ɛyɛ","eye","sɛn","sen","asem","asɛm","nnuro","akwaaba","medaase"),"fante":("edur","meda wo ase","mepa wo kyɛw"),"ga":("ojekoo","te tɛŋŋ","shia","nyɛmi","tsɛ"),"ewe":("ŋdi","akpe","atike","nenye","wòezɔ"),"dagbani":("dasuba","antire","laafia","tim"),"hausa":("sannu","ina kwana","nawa ne","magani","yaya"),"pidgin":("abeg","dey","wahala","make i","wetin","una","chop"),"french":("bonjour","combien","prix","horaires","livraison","merci"),"spanish":("hola","cuánto","cuanto","precio","horario","entrega","gracias")}
