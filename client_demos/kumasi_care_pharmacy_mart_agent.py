@@ -339,13 +339,19 @@ with tab_public:
     with col_chat:
         h_title, h_clear = st.columns([3, 1])
         h_title.subheader("💬 Ask Our Virtual Concierge")
-        st.markdown('<div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,rgba(13,148,136,0.25),rgba(15,23,42,0.95));border:1px solid rgba(45,212,191,0.32);border-radius:12px;padding:9px 14px;margin:4px 0 10px 0;"><div style="display:flex;align-items:center;gap:9px;"><span style="width:9px;height:9px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;display:inline-block;"></span><span style="font-weight:600;color:#f8fafc;font-size:0.92rem;">Live Online Concierge</span></div><span style="font-size:0.8rem;color:#5eead4;background:rgba(13,148,136,0.2);border:1px solid rgba(45,212,191,0.3);border-radius:999px;padding:2px 10px;">⚡ Avg reply &lt; 2s</span></div>', unsafe_allow_html=True)
         if h_clear.button("🗑️ Clear", key="clear_chat_btn", use_container_width=True):
             st.session_state["chat_history"] = [
                 {"role": "assistant", "content": f"Welcome to {BUSINESS_NAME}! How can I help you today?"}
             ]
             st.rerun()
         st.caption(f"Live knowledge synced from: {mem_source}")
+        st.markdown('<div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,rgba(13,148,136,0.25),rgba(15,23,42,0.95));border:1px solid rgba(45,212,191,0.32);border-radius:12px;padding:9px 14px;margin:4px 0 10px 0;"><div style="display:flex;align-items:center;gap:9px;"><span style="width:9px;height:9px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;display:inline-block;"></span><span style="font-weight:600;color:#f8fafc;font-size:0.92rem;">Live Online Concierge</span></div><span style="font-size:0.8rem;color:#5eead4;background:rgba(13,148,136,0.2);border:1px solid rgba(45,212,191,0.3);border-radius:999px;padding:2px 10px;">⚡ Avg reply &lt; 2s</span></div>', unsafe_allow_html=True)
+        chat_lang = st.radio(
+            "🌍 Preferred Reply Language:",
+            ["English", "Ghanaian Pidgin", "Asante Twi"],
+            horizontal=True,
+            key="concierge_lang_choice",
+        )
 
         q1, q2, q3 = st.columns(3)
         quick_prompt = None
@@ -376,7 +382,9 @@ with tab_public:
                 with st.chat_message("assistant", avatar="🤖"):
                     with st.spinner("Checking details..."):
                         if allow_action("chat", 30, 300, 3600):
-                            reply = ask_concierge(st.session_state["chat_history"][-8:], live_memories)
+                            _lang_note = f"IMPORTANT: Reply naturally in {chat_lang}." if chat_lang != "English" else ""
+                            _mem_with_lang = ([_lang_note] + list(live_memories)) if _lang_note else live_memories
+                            reply = ask_concierge(st.session_state["chat_history"][-8:], _mem_with_lang)
                         else:
                             reply = RATE_LIMIT_REPLY
                         st.write(reply)
@@ -394,6 +402,31 @@ with tab_public:
         with st.container(border=True):
             st.markdown("**Services & Hours**")
             st.text(SERVICES_INFO)
+            _catalog_items = {}
+            for _raw_ln in SERVICES_INFO.splitlines():
+                _m_price = re.search(r"\*\*([^*]+)\*\*.*?(?:GHS|₵)\s*(\d+(?:\.\d+)?)", _raw_ln, flags=re.I)
+                if _m_price:
+                    _label = f"{_m_price.group(1).strip()} (GHS {_m_price.group(2)})"
+                    _catalog_items[_label] = float(_m_price.group(2))
+            if _catalog_items and re.sub(r"\D", "", BUSINESS_WHATSAPP or ""):
+                st.divider()
+                st.markdown("**🛒 Quick Order Cart & Instant WhatsApp Checkout**")
+                _picked = st.multiselect(
+                    "Select items / services to order:",
+                    list(_catalog_items.keys()),
+                    key="quick_order_cart_items",
+                )
+                if _picked:
+                    _total_ghs = sum(_catalog_items[x] for x in _picked)
+                    st.success(f"**Estimated Total: GHS {_total_ghs:,.2f}**")
+                    _wa_num = re.sub(r"\D", "", BUSINESS_WHATSAPP)
+                    _order_msg = (
+                        f"Hello {BUSINESS_NAME}, I would like to place an order:\n"
+                        + "\n".join(f"- {x}" for x in _picked)
+                        + f"\nEstimated Total: GHS {_total_ghs:,.2f}"
+                    )
+                    _cart_wa_url = urlunsplit(("https", "wa.me", "/" + _wa_num, "text=" + quote(_order_msg), ""))
+                    st.link_button(f"📲 Send Order to WhatsApp (GHS {_total_ghs:,.2f})", _cart_wa_url, use_container_width=True)
 
         st.caption(f"Your details are used only to respond to this request. Contact {BUSINESS_NAME} to ask for them to be removed.")
         with st.form("booking_form", clear_on_submit=False):
