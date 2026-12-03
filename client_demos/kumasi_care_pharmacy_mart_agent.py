@@ -321,29 +321,56 @@ def ask_concierge(messages, live_updates):
     if ai_reply:
         return ai_reply
     last_q = str(messages[-1].get("content", "")).lower() if messages else ""
-    matched = [
-        line.strip()
-        for line in SERVICES_INFO.splitlines()
-        if any(w in line.lower() for w in last_q.split() if len(w) > 3)
-    ]
-    _explicit_lang = ""
-    for _u in live_updates:
-        if str(_u).startswith("IMPORTANT: Reply naturally in "):
-            _explicit_lang = str(_u).replace("IMPORTANT: Reply naturally in ", "").rstrip(".").lower()
-            break
-    _is_twi = ("twi" in _explicit_lang) or any(w in last_q for w in ("mepɛ", "mepe", "ɛyɛ", "eye", "sɛn", "sen", "asem", "asɛm", "nnuro", "akwaaba", "medaase"))
-    _is_pidgin = ("pidgin" in _explicit_lang) or any(w in last_q for w in ("abeg", "dey", "wahala", "make i", "wetin", "una", "chop"))
-    if _is_twi:
-        if matched:
-            return "Akwaaba! Nea yɛwɔ ne ne bo nie:\n" + "\n".join(matched) + "\n\nWo pɛ sɛ wo kra bi a, hyehyɛ booking form no anaa mia WhatsApp button no."
-        return f"Akwaaba ba {BUSINESS_NAME}! Yɛn nnwuma ne ne bo nie:\n{SERVICES_INFO}\n\nHyehyɛ booking form no anaa kasa kyerɛ yɛn wɔ WhatsApp so."
-    if _is_pidgin:
-        if matched:
-            return "We dey for you! Check de prices wey match wetin you ask:\n" + "\n".join(matched) + "\n\nFill de booking form or tap WhatsApp button make we sort you out sharp-sharp."
-        return f"Welcome to {BUSINESS_NAME}! Check our services and prices:\n{SERVICES_INFO}\n\nFill de booking form or message us on WhatsApp direct."
+    _syn = {"nnuro":"prescription medicine","aduru":"prescription medicine","edur":"prescription medicine","tsɛ":"prescription medicine","atike":"prescription medicine","magani":"prescription medicine","tim":"prescription medicine","médicament":"prescription medicine","medicamento":"prescription medicine","دواء":"prescription medicine","malaria":"malaria rapid test","mogya":"blood pressure","tension":"blood pressure","anim":"skincare","honam":"skincare","peau":"skincare","piel":"skincare","fie":"delivery","livraison":"delivery","entrega":"delivery","توصيل":"delivery","dɔn":"hours","bere":"hours","heures":"hours","horario":"hours","ساعات":"hours"}
+    _exp_q = last_q + " " + " ".join(v for k, v in _syn.items() if k in last_q)
+    matched = [line.strip() for line in SERVICES_INFO.splitlines() if any(w in line.lower() for w in re.findall(r"[a-zA-Z0-9]+", _exp_q) if len(w) > 3)]
+    _explicit = next((str(u).replace("IMPORTANT: Reply naturally in ", "").rstrip(".").lower() for u in live_updates if str(u).startswith("IMPORTANT: Reply naturally in ")), "")
+    def _detect_lang():
+        if _explicit: return _explicit
+        if any(w in last_q for w in ("mepɛ","mepe","ɛyɛ","eye","sɛn","sen","asem","asɛm","nnuro","akwaaba","medaase")): return "twi"
+        if any(w in last_q for w in ("edur","meda wo ase","mepa wo kyɛw")): return "fante"
+        if any(w in last_q for w in ("ojekoo","te tɛŋŋ","shia","nyɛmi","tsɛ")): return "ga"
+        if any(w in last_q for w in ("ŋdi","akpe","atike","nenye","wòezɔ")): return "ewe"
+        if any(w in last_q for w in ("dasuba","antire","laafia","tim")): return "dagbani"
+        if any(w in last_q for w in ("sannu","ina kwana","nawa ne","magani","yaya")): return "hausa"
+        if any(w in last_q for w in ("abeg","dey","wahala","make i","wetin","una","chop")): return "pidgin"
+        if any(w in last_q for w in ("bonjour","combien","prix","horaires","livraison","merci")): return "french"
+        if any(w in last_q for w in ("hola","cuánto","cuanto","precio","horario","entrega","gracias")): return "spanish"
+        if any(ch in last_q for ch in ("ا","ب","ت","س","ع","م")): return "arabic"
+        return "english"
+    _lang = _detect_lang()
+    _REPL = {
+        "Prescription Refill & OTC Medicine": {"twi":"Nnuro foforɔ (Prescription Refill) ne OTC nnuro","fante":"Edur fofor (Prescription Refill) nye OTC edur","ga":"Tsɛ hee (Prescription Refill) kɛ OTC tsɛi","ewe":"Atike yeye (Prescription Refill) kple OTC atikewo","dagbani":"Tim pala (Prescription Refill) mini OTC tima","hausa":"Sabunta Magani (Prescription Refill) da magungunan OTC","french":"Renouvellement d'ordonnance & médicaments sans ordonnance","spanish":"Recarga de recetas y medicamentos de venta libre","arabic":"تجديد الوصفات الطبية والأدوية المتاحة"},
+        "Blood Pressure & Malaria Rapid Test": {"twi":"Mogya mu nhwehwɛmu (BP) ne Malaria Rapid Test","fante":"Mogya mu nhwehwɛmu (BP) nye Malaria Rapid Test","ga":"Lá mli kwɛmɔ (BP) kɛ Malaria Rapid Test","ewe":"Ʋu ƒe dodokpɔ (BP) kple Malaria Rapid Test","dagbani":"Ʒim zahimbu (BP) mini Malaria Rapid Test","hausa":"Gwajin Jini (BP) da gwajin Zazzabin Cizon Sauro (Malaria)","french":"Tension artérielle & Test rapide du paludisme","spanish":"Presión arterial y prueba rápida de malaria","arabic":"فحص ضغط الدم واختبار الملاريا السريع"},
+        "Skincare & Wellness Consultation": {"twi":"Honam ani hwɛ ne apɔwmuden afotuo (Skincare)","fante":"Honam enyi hwɛ nye apɔwmudzen afotu","ga":"Hewolo nɔ kwɛmɔ kɛ gbɔmɔtso hewalɛnamɔ","ewe":"Ŋutilã dzikpɔkpɔ kple lãmesẽ aɖaŋuɖoɖo","dagbani":"Ningbuna zuɣu lihibu mini alaafee saawara","hausa":"Kula da Fata da shawarar lafiya","french":"Consultation soins de la peau & bien-être","spanish":"Consulta de cuidado de la piel y bienestar","arabic":"استشارة العناية بالبشرة والصحة"},
+        "Same-Day Kumasi Rider Delivery": {"twi":"Nnuro a yɛde brɛ wo fie wɔ Kumasi da no ara (Delivery)","fante":"Edur a yɛde brɛ wo fie dɛm da no ara (Delivery)","ga":"Tsɛ ni akɛyahaa yɛ shia nakai gbi lɛ nɔŋŋ","ewe":"Atike tsɔtsɔ yi aƒeme gbe ma gbe ke","dagbani":"Tim zaŋ tahi yiŋa dindɔŋɔ maa ni","hausa":"Isar da sako gida a rana ɗaya (Delivery)","pidgin":"Same-Day Rider Delivery straight to your place","french":"Livraison express le jour même par coursier","spanish":"Entrega a domicilio el mismo día","arabic":"توصيل سريع في نفس اليوم"},
+        "Operating Hours": {"twi":"Berɛ a yɛbue adwuma","fante":"Ber a yɛbue edwuma","ga":"Ŋmɛji ni wɔgbeleɔ","ewe":"Gaƒoƒo siwo me míeʋuna","dagbani":"Saha shɛli ti ni yoora","hausa":"Lokutan buɗe aiki","pidgin":"Opening Hours","french":"Heures d'ouverture","spanish":"Horario de atención","arabic":"ساعات العمل"},
+        "Monday – Saturday": {"twi":"Dwoada kɔsi Memeneda","fante":"Dwowda kesi Memenda","ga":"Ju kɛyashi Hɔɔ","ewe":"Dzoɖa va se ɖe Memleɖa","dagbani":"Atani hali ni Asibiri","hausa":"Litinin – Asabar","french":"Lundi – Samedi","spanish":"Lunes – Sábado","arabic":"الإثنين – السبت"},
+        "From GHS": {"twi":"Efi GHS","fante":"Fi GHS","ga":"Kɛjɛ GHS","ewe":"Tso GHS","dagbani":"Pili GHS","hausa":"Daga GHS","french":"À partir de GHS","spanish":"Desde GHS","arabic":"ابتداءً من GHS"},
+    }
+    _INTRO = {"twi":"Akwaaba! Nea yɛwɔ ne ne bo nie:","fante":"Akwaaba! Dza yɛwɔ nye ne bo nye yi:","ga":"Ojekoo! Nɔ ni wɔyɔɔ kɛ enyɔmɔ nii:","ewe":"Wòezɔ! Nu siwo le mía si kple woƒe asiwo enye esi:","dagbani":"Antire! Ti ni mali shɛli mini di daa m-bɔŋɔ:","hausa":"Sannu da zuwa! Ga abubuwan da muke da su da farashinsu:","pidgin":"We dey for you! Check de services and prices wey match wetin you ask:","french":"Bonjour ! Voici nos services et tarifs correspondants :","spanish":"¡Hola! Aquí tienes nuestros servicios y precios disponibles:","arabic":"مرحباً بك! إليك الخدمات والأسعار المتوفرة لدينا:"}
+    _CTA = {"twi":"Wo pɛ sɛ wo kra bi a, hyehyɛ booking form no anaa mia WhatsApp button no.","fante":"Sɛ epɛ dɛ ekra bi a, hyehyɛ booking form no anaa mia WhatsApp button no.","ga":"Kɛ oosumɔ ni oshɛ eko lɛ, ŋmaa booking form lɛ mli aloo nyɛɛ WhatsApp button lɛ nɔ.","ewe":"Zi WhatsApp dzesi la dzi be yeaɖo de aƒeme.","dagbani":"Sabimi booking form maa bee ka a dihi WhatsApp maa zuɣu.","hausa":"Cika fom ɗin booking ko ka danna maɓallin WhatsApp.","pidgin":"Fill de booking form or tap de WhatsApp button make we sort you out sharp-sharp.","french":"Remplissez le formulaire de réservation ou cliquez sur le bouton WhatsApp.","spanish":"Completa el formulario de reserva o pulsa el botón de WhatsApp.","arabic":"يرجى تعبئة نموذج الحجز أو الضغط على زر واتساب."}
+    _lk = next((k for k in _INTRO if k in _lang), "")
+    if _lk:
+        def _tr(s):
+            t = s.lstrip("*- ").strip()
+            for _e, _m in _REPL.items():
+                if _lk in _m: t = t.replace(_e, _m[_lk])
+            return "• " + t
+        _rows = matched or [ln for ln in SERVICES_INFO.splitlines() if ln.strip()]
+        return _INTRO[_lk] + "
+" + "
+".join(_tr(x) for x in _rows) + "
+
+" + _CTA[_lk]
     if matched:
-        return "Yes! Here are our matching details:\n" + "\n".join(matched)
-    return f"Thank you for reaching out to {BUSINESS_NAME}!\n{SERVICES_INFO}\n\nComplete the booking form to schedule."
+        return "Yes! Here are our matching details:
+" + "
+".join(matched)
+    return f"Thank you for reaching out to {BUSINESS_NAME}!
+{SERVICES_INFO}
+
+Complete the booking form to schedule."
 
 
 def analyze_with_ai(summary_text, user_question, business_notes):
