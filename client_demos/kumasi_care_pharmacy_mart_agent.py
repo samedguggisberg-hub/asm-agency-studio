@@ -266,7 +266,7 @@ def transcribe_voice_note(audio_bytes: bytes, file_name: str = "voice.wav", mime
         for _attempt in range(2):
             try:
                 res = requests.post(
-                    "https://groq.com",
+                    GROQ_CHAT_URL.replace("/chat/completions", "/audio/transcriptions"),
                     headers={"Authorization": f"Bearer {groq_key}"},
                     files={"file": (fname, audio_bytes, mtype)},
                     data={"model": w_model, "response_format": "json"},
