@@ -515,7 +515,7 @@ def safe_save(**kwargs):
 
 REQUIREMENTS_TEXT = (
     "# Lower bounds only. After the app works on the host, run `pip freeze` there and pin exact versions.\n"
-    "streamlit>=1.36\nrequests>=2.31\npandas>=2.0\nopenpyxl>=3.1\ngspread>=6.0\ngoogle-auth>=2.20\n"
+    "streamlit>=1.36\nrequests>=2.31\npandas>=2.0\nopenpyxl>=3.1\ngspread>=6.0\ngoogle-auth>=2.20\nedge-tts>=6.1\n"
 )
 
 
@@ -540,7 +540,7 @@ SUPABASE_KEY must be the PUBLISHABLE key. Never put the secret (service_role) ke
 If the owner portal or the logs say "Supabase failed", check the token first.
 
 ## Things to know before going live
-- global_booking.py must be next to the agent file. The concierge and full-suite agents do not start without it.
+- global_booking.py and multilingual_fallback.py must be next to the agent file. The concierge and full-suite agents do not start without it.
 - Free hosting can put an app to sleep after a period with no visitors, so the first visitor may wait for it to wake up.
 - The booking form collects names and phone numbers. Check the data-protection rules that apply in your country and
   give customers a way to ask for removal.
