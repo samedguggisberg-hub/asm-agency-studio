@@ -437,19 +437,23 @@ with tab_public:
                 icon = "🤖" if m["role"] == "assistant" else "👤"
                 st.chat_message(m["role"], avatar=icon).write(m["content"])
 
-        typed_prompt = st.chat_input("Ask about services, prices, or availability...")
+        in_col, mic_col = st.columns([2.2, 1])
+        with in_col:
+            typed_prompt = st.chat_input("Type or speak your question...")
         voice_prompt = None
-        if hasattr(st, "audio_input"):
-            audio_note = st.audio_input("🎙️ Or tap the mic to ask by voice", key="concierge_voice_mic")
-            if audio_note is not None:
-                raw_audio = audio_note.getvalue()
-                audio_sig = hashlib.sha256(raw_audio).hexdigest()
-                if st.session_state.get("last_voice_sig") != audio_sig:
-                    st.session_state["last_voice_sig"] = audio_sig
-                    with st.spinner("🎧 Listening & transcribing voice..."):
-                        voice_prompt = transcribe_voice_note(raw_audio)
-                    if not voice_prompt:
-                        st.warning("Could not transcribe voice note. Please try speaking closer or type your question.")
+        with mic_col:
+            if hasattr(st, "audio_input"):
+                audio_note = st.audio_input("🎙️ Speak", label_visibility="collapsed", key="concierge_voice_mic")
+                if audio_note is not None:
+                    raw_audio = audio_note.getvalue()
+                    audio_sig = hashlib.sha256(raw_audio).hexdigest()
+                    if st.session_state.get("last_voice_sig") != audio_sig:
+                        st.session_state["last_voice_sig"] = audio_sig
+                        with st.spinner("🎧 Listening..."):
+                            voice_prompt = transcribe_voice_note(raw_audio)
+                        if not voice_prompt:
+                            st.warning("Could not hear clearly — try again or type.")
+        is_voice_turn = bool(voice_prompt and not typed_prompt)
         active_prompt = typed_prompt or voice_prompt or quick_prompt
         active_prompt = active_prompt[:500] if active_prompt else active_prompt
         if active_prompt:
@@ -465,20 +469,11 @@ with tab_public:
                         else:
                             reply = RATE_LIMIT_REPLY
                         st.write(reply)
+                        if is_voice_turn:
+                            _auto_mp3 = synthesize_reply_audio(reply, chat_lang)
+                            if _auto_mp3:
+                                st.audio(_auto_mp3, format="audio/mp3", autoplay=True)
             st.session_state["chat_history"].append({"role": "assistant", "content": reply})
-
-        _last_bot_msg = next(
-            (m["content"] for m in reversed(st.session_state.get("chat_history", [])) if m.get("role") == "assistant"),
-            "",
-        )
-        if _last_bot_msg:
-            if st.button("🔊 Listen to Latest Reply", key="tts_play_latest_btn", use_container_width=True):
-                with st.spinner("🔊 Generating voice audio..."):
-                    _audio_mp3 = synthesize_reply_audio(_last_bot_msg, chat_lang)
-                if _audio_mp3:
-                    st.audio(_audio_mp3, format="audio/mp3", autoplay=True)
-                else:
-                    st.info("Voice playback is warming up — please try again in a moment.")
 
         wa_clean = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
         if wa_clean:
