@@ -20,6 +20,21 @@ import streamlit as st
 st.set_page_config(page_title="ASM AI Agency Studio", page_icon="🚀", layout="wide")
 
 st.markdown(
+    '''<style>
+    :root, html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
+        color-scheme: dark !important;
+        forced-color-adjust: none !important;
+        -webkit-text-size-adjust: 100%;
+    }
+    @media (max-width: 768px) {
+        .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100vw !important; overflow-x: hidden !important; }
+        input, textarea, select { font-size: 16px !important; }
+    }
+    </style>''',
+    unsafe_allow_html=True,
+)
+
+st.markdown(
     """
     <style>
     /* Hide default Streamlit developer menu & footer for a clean commercial SaaS look */
