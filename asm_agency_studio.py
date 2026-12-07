@@ -17,7 +17,7 @@ from urllib.parse import urlsplit, urlunsplit
 import requests
 import streamlit as st
 
-st.set_page_config(page_title="ASM AI Agency Studio", page_icon="🚀", layout="wide")
+st.set_page_config(page_title="ASM Agency Studio", page_icon="🚀", layout="wide")
 
 st.markdown(
     '''<style>
@@ -126,6 +126,12 @@ div[data-testid="stChatInput"] > div {
 }
 
 
+
+.asm-step-hdr { font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #38bdf8; margin: 14px 0 6px; }
+.asm-tpl-card { background: rgba(17, 24, 39, 0.9); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 14px; padding: 14px 16px; margin-bottom: 8px; min-height: 92px; }
+.asm-tpl-card.active { border: 2px solid #0ea5e9; background: rgba(14, 165, 233, 0.12); }
+.asm-preview-box { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 16px; padding: 18px 20px; margin: 12px 0; }
+
 /* === Full-Width Centered Container === */
 section[data-testid="stMain"] .block-container {
     max-width: 1260px !important;
@@ -141,7 +147,7 @@ section[data-testid="stMain"] .block-container {
 )
 
 
-st.title("🚀 ASM AI Agency Studio — Client Agent Builder & Shared Cloud Memory")
+st.title("🚀 ASM Agency Studio")
 
 def _read_secret(name):
     """Reads a setting from the environment first, then from Streamlit secrets."""
@@ -2456,31 +2462,44 @@ st.markdown(footer_html, unsafe_allow_html=True)
 
 tab_factory, tab_learn, tab_upgrade, tab_portfolio = st.tabs(
     [
-        "🏢 1. Build Client AI Agent",
-        "🧠 2. Shared Cloud Pitch & FAQ Memory",
-        "🛠️ 3. Safe Code Self-Upgrader",
-        "📊 4. Agency Roster & Live Leads",
+        "1. Build Agent",
+        "2. Cloud Memory",
+        "3. Code Helper",
+        "4. Clients & Leads",
     ]
 )
 
 with tab_factory:
-    st.subheader("Generate a Custom AI Agent for a Paying Business")
-    st.caption(
-        "Every generated client agent imports `cloud_memory` so it automatically loads "
-        "live FAQs and logs leads to Supabase, MySQL, and Google Sheets."
-    )
-    agent_template_choice = st.selectbox(
-        "Select Agent Template Type:",
-        [
-            "🚀 Full Business Suite (Concierge + Sales Dashboard — Pro Package)",
-            "📊 Chart & Data Analyst Agent (CSV / Excel BI)",
-            "💬 Customer Concierge & Global Booking Agent",
-        ],
-        index=0,
-    )
-    if st.session_state.get("last_template_choice") != agent_template_choice:
-        st.session_state["last_template_choice"] = agent_template_choice
-        st.session_state.pop("built_agent", None)
+    st.markdown('<div class="asm-step-hdr">Step 1 of 4 — Pick a Template</div>', unsafe_allow_html=True)
+    st.session_state.setdefault("selected_tpl_key", "suite")
+    tpl_specs = [
+        ("suite", "🚀 Full Business Suite", "Client gets a 24/7 AI concierge, WhatsApp order cart, owner portal, and sales dashboard."),
+        ("concierge", "💬 Concierge & Booking", "Client gets a 24/7 multilingual AI assistant that answers FAQs and books appointments."),
+        ("analyst", "📊 Chart & Data Analyst", "Client gets an interactive CSV/Excel dashboard with instant KPIs and AI insights."),
+    ]
+    t_cols = st.columns(3)
+    for idx, (t_key, t_title, t_line) in enumerate(tpl_specs):
+        with t_cols[idx]:
+            is_sel = st.session_state["selected_tpl_key"] == t_key
+            active_cls = " active" if is_sel else ""
+            st.markdown(
+                f'<div class="asm-tpl-card{active_cls}"><strong>{t_title}</strong>'
+                f'<p style="margin:6px 0 0;font-size:13px;color:#cbd5e1;">{t_line}</p></div>',
+                unsafe_allow_html=True,
+            )
+            if st.button("✓ Selected" if is_sel else "Choose Template", key=f"pick_tpl_{t_key}", use_container_width=True):
+                if st.session_state["selected_tpl_key"] != t_key:
+                    st.session_state["selected_tpl_key"] = t_key
+                    st.session_state.pop("built_agent", None)
+                st.toast(f"Saved choice: {t_title}")
+                st.rerun()
+
+    agent_template_choice = {
+        "suite": "🚀 Full Business Suite (Concierge + Sales Dashboard — Pro Package)",
+        "analyst": "📊 Chart & Data Analyst Agent (CSV / Excel BI)",
+        "concierge": "💬 Customer Concierge & Global Booking Agent",
+    }[st.session_state["selected_tpl_key"]]
+    st.markdown('<div class="asm-step-hdr">Step 2 of 4 — Enter Business Details</div>', unsafe_allow_html=True)
 
     is_full_suite = "Full Business Suite" in agent_template_choice
     is_chart_mode = "Chart & Data Analyst" in agent_template_choice
@@ -2587,7 +2606,8 @@ with tab_factory:
         biz_email = ""
         biz_goal = "Analyze Spreadsheet & KPIs"
 
-    if st.button("✨ Build Client Agent & Save to Cloud", key="build_client_btn"):
+    st.markdown('<div class="asm-step-hdr">Step 3 of 4 — Generate &amp; Save</div>', unsafe_allow_html=True)
+    if st.button("✨ Generate Client Agent", key="build_client_btn", type="primary"):
         name = biz_name.strip()
         industry = biz_industry.strip() or "General business"
         location = biz_location.strip() or "Global / Online"
@@ -2732,8 +2752,18 @@ with tab_factory:
             st.caption(note)
         for warning in built["warnings"]:
             st.warning(warning)
-        st.caption(f"Client: {built['name']}  |  {built['status']}")
-        st.code(built["code"], language="python")
+        st.markdown('<div class="asm-step-hdr">Step 4 of 4 — Preview, Download, or Test</div>', unsafe_allow_html=True)
+        st.success(f"✅ Saved `{built['slug']}_agent.py` to your workspace and cloud portfolio.")
+        st.markdown(
+            f'<div class="asm-preview-box">'
+            f'<div style="font-size:11px;font-weight:700;color:#38bdf8;text-transform:uppercase;">Live Agent Preview</div>'
+            f'<h3 style="margin:4px 0 6px;color:#ffffff;">{built["name"]}</h3>'
+            f'<p style="margin:0;font-size:13.5px;color:#cbd5e1;">File: <code>{built["slug"]}_agent.py</code> &bull; Staff PIN: <code>{built.get("staff_pin", "******")}</code> &bull; Status: {built["status"]}</p>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+        with st.expander("👀 Inspect Generated Python Source Code", expanded=False):
+            st.code(built["code"], language="python")
         col_dl, col_zip, col_run = st.columns(3)
         with col_dl:
             st.download_button(
@@ -2834,7 +2864,7 @@ with tab_learn:
             if saved:
                 st.session_state["memory_flash"] = (
                     "success",
-                    f"✅ Synced to: {backends}",
+                    f"✅ Saved & synced to: {backends}",
                 )
                 st.rerun()
             else:
