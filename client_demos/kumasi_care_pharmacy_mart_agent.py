@@ -464,9 +464,123 @@ with tab_public:
         with in_col:
             typed_prompt = st.chat_input("Type or speak your question...")
         voice_prompt = None
-        with mic_col:
+        class _AudioPayload:
+            def __init__(self, data, name="voice.webm", mime="audio/webm"):
+                self._data = data
+                self.name = name
+                self.type = mime
+            def getvalue(self):
+                return self._data
+
+        def press_and_hold_mic(key_prefix="concierge_voice_mic"):
+            import base64
+            import streamlit.components.v1 as components
+
+            b64_key = f"{key_prefix}_b64_payload"
+            if b64_key not in st.session_state:
+                st.session_state[b64_key] = ""
+
+            raw_b64 = st.text_input(
+                "Voice payload",
+                key=f"{key_prefix}_bridge",
+                label_visibility="collapsed",
+                placeholder="",
+            )
+            st.markdown(
+                '<style>div[data-testid="stTextInput"]:has(input[aria-label="Voice payload"]){position:absolute;left:-9999px;height:0;overflow:hidden;opacity:0;}</style>',
+                unsafe_allow_html=True,
+            )
+
+            ptt_html = """
+            <div style="font-family:sans-serif;">
+              <button id="pttBtn" type="button"
+                style="width:100%;padding:11px 14px;border-radius:12px;border:1px solid #0d9488;
+                       background:linear-gradient(135deg,#0f172a,#111827);color:#f8fafc;
+                       font-weight:700;font-size:14px;cursor:pointer;user-select:none;
+                       -webkit-user-select:none;touch-action:none;transition:all 0.15s ease;">
+                🎙️ Hold to Speak
+              </button>
+              <div id="pttFallbackNote" style="display:none;font-size:11px;color:#fbbf24;margin-top:4px;">
+                Mic restricted in this browser — use tap recorder below.
+              </div>
+            </div>
+            <script>
+              const btn = document.getElementById("pttBtn");
+              let mediaRecorder = null;
+              let chunks = [];
+              let stream = null;
+
+              function sendToStreamlit(b64) {
+                const inputs = window.parent.document.querySelectorAll('input[aria-label="Voice payload"]');
+                if (!inputs.length) return;
+                const inp = inputs[inputs.length - 1];
+                const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+                nativeSetter.call(inp, b64);
+                inp.dispatchEvent(new Event("input", { bubbles: true }));
+                inp.dispatchEvent(new Event("change", { bubbles: true }));
+                inp.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, bubbles: true }));
+              }
+
+              async function startHold(e) {
+                e.preventDefault();
+                try {
+                  stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                  chunks = [];
+                  mediaRecorder = new MediaRecorder(stream);
+                  mediaRecorder.ondataavailable = (ev) => { if (ev.data.size > 0) chunks.push(ev.data); };
+                  mediaRecorder.onstop = () => {
+                    const blob = new Blob(chunks, { type: "audio/webm" });
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                      const b64 = reader.result.split(",")[1] || "";
+                      sendToStreamlit(b64);
+                    };
+                    reader.readAsDataURL(blob);
+                    if (stream) stream.getTracks().forEach(t => t.stop());
+                  };
+                  mediaRecorder.start();
+                  btn.textContent = "🔴 Release to Send";
+                  btn.style.background = "linear-gradient(135deg,#991b1b,#dc2626)";
+                  btn.style.borderColor = "#f87171";
+                } catch (err) {
+                  btn.style.display = "none";
+                  document.getElementById("pttFallbackNote").style.display = "block";
+                }
+              }
+
+              function stopHold(e) {
+                e.preventDefault();
+                if (mediaRecorder && mediaRecorder.state === "recording") {
+                  mediaRecorder.stop();
+                  btn.textContent = "⏳ Sending...";
+                  btn.style.background = "linear-gradient(135deg,#0f766e,#0d9488)";
+                  btn.style.borderColor = "#2dd4bf";
+                }
+              }
+
+              btn.addEventListener("pointerdown", startHold);
+              btn.addEventListener("pointerup", stopHold);
+              btn.addEventListener("pointercancel", stopHold);
+            </script>
+            """
+            components.html(ptt_html, height=54)
+
+            if raw_b64 and raw_b64 != st.session_state[b64_key]:
+                st.session_state[b64_key] = raw_b64
+                try:
+                    return _AudioPayload(base64.b64decode(raw_b64), "voice.webm", "audio/webm")
+                except Exception:
+                    return None
+
             if hasattr(st, "audio_input"):
-                audio_note = st.audio_input("🎙️ Speak", label_visibility="collapsed", key="concierge_voice_mic")
+                fb = st.audio_input("🎙️ Tap Mic", label_visibility="collapsed", key=f"{key_prefix}_fb")
+                if fb is not None:
+                    return fb
+            return None
+
+        with mic_col:
+            if True:
+                audio_note = press_and_hold_mic("concierge_voice_mic")
                 if audio_note is not None:
                     raw_audio = audio_note.getvalue()
                     audio_sig = hashlib.sha256(raw_audio).hexdigest()
