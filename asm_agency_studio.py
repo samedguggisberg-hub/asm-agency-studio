@@ -2535,7 +2535,7 @@ with tab_factory:
             )
 
         client_social_url = st.text_input(
-            "Client Website / X / Instagram URL (Optional):",
+            "Client Website or Social Link (Optional):",
             placeholder="e.g. https://x.com or https://clientwebsite.com",
             max_chars=160,
         )
