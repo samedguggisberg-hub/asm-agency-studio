@@ -658,6 +658,7 @@ def build_deploy_zip(agent_filename, agent_code):
         zf.writestr("requirements.txt", REQUIREMENTS_TEXT)
         zf.writestr("README.md", deploy_readme(agent_filename, slug))
         zf.writestr("secrets.toml.example", secrets_example(slug))
+        zf.writestr(".streamlit/config.toml", '[theme]\nbase = "dark"\nprimaryColor = "#0ea5e9"\nbackgroundColor = "#090d16"\nsecondaryBackgroundColor = "#111827"\ntextColor = "#f8fafc"\nfont = "sans serif"\n')
         for helper_file in ("cloud_memory.py", "global_booking.py", "multilingual_fallback.py"):
             helper_path = os.path.join(base_dir, helper_file)
             if os.path.exists(helper_path):
@@ -734,6 +735,20 @@ import requests
 import streamlit as st
 
 st.set_page_config(page_title=__PAGE_TITLE__, page_icon="🤖", layout="wide")
+st.markdown(
+    '''<style>
+    :root, html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
+        color-scheme: dark !important;
+        forced-color-adjust: none !important;
+        -webkit-text-size-adjust: 100%;
+    }
+    @media (max-width: 768px) {
+        .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100vw !important; overflow-x: hidden !important; }
+        input, textarea, select { font-size: 16px !important; }
+    }
+    </style>''',
+    unsafe_allow_html=True,
+)
 
 from cloud_memory import load_shared_memory, save_shared_memory
 
@@ -2043,6 +2058,20 @@ import requests
 import streamlit as st
 
 st.set_page_config(page_title=__PAGE_TITLE__, page_icon="📊", layout="wide")
+st.markdown(
+    '''<style>
+    :root, html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
+        color-scheme: dark !important;
+        forced-color-adjust: none !important;
+        -webkit-text-size-adjust: 100%;
+    }
+    @media (max-width: 768px) {
+        .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100vw !important; overflow-x: hidden !important; }
+        input, textarea, select { font-size: 16px !important; }
+    }
+    </style>''',
+    unsafe_allow_html=True,
+)
 
 from cloud_memory import load_shared_memory, save_shared_memory
 
