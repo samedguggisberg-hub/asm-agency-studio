@@ -460,8 +460,7 @@ with tab_public:
                 icon = "🤖" if m["role"] == "assistant" else "👤"
                 st.chat_message(m["role"], avatar=icon).write(m["content"])
 
-        in_col = st.container()
-        mic_col = st.container()
+        in_col, mic_col = st.columns([2.2, 1], vertical_alignment="center")
         with in_col:
             typed_prompt = st.chat_input("Type or speak your question...")
         voice_prompt = None
