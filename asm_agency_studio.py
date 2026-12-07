@@ -1138,7 +1138,8 @@ with tab_public:
                 icon = "🤖" if m["role"] == "assistant" else "👤"
                 st.chat_message(m["role"], avatar=icon).write(m["content"])
 
-        in_col, mic_col = st.columns([2.2, 1])
+        in_col = st.container()
+        mic_col = st.container()
         with in_col:
             typed_prompt = st.chat_input("Type or speak your question...")
         voice_prompt = None
@@ -1177,7 +1178,8 @@ with tab_public:
                         if not voice_prompt:
                             st.warning(st.session_state.get("voice_err_hint") or "Could not hear clearly — try speaking for 2–3 seconds or type.")
         is_voice_turn = bool(voice_prompt and not typed_prompt)
-        active_prompt = typed_prompt or voice_prompt or quick_prompt
+        _raw_cand = (typed_prompt or voice_prompt or quick_prompt or '').strip()
+        active_prompt = _raw_cand if len(re.sub(r'[\W_]+', '', _raw_cand)) >= 2 else None
         active_prompt = active_prompt[:500] if active_prompt else active_prompt
         if active_prompt:
             st.session_state["chat_history"].append({"role": "user", "content": active_prompt})
@@ -1796,7 +1798,8 @@ with tab_public:
                 icon = "🤖" if m["role"] == "assistant" else "👤"
                 st.chat_message(m["role"], avatar=icon).write(m["content"])
 
-        in_col, mic_col = st.columns([2.2, 1])
+        in_col = st.container()
+        mic_col = st.container()
         with in_col:
             typed_prompt = st.chat_input("Type or speak your question...")
         voice_prompt = None
@@ -1835,7 +1838,8 @@ with tab_public:
                         if not voice_prompt:
                             st.warning(st.session_state.get("voice_err_hint") or "Could not hear clearly — try speaking for 2–3 seconds or type.")
         is_voice_turn = bool(voice_prompt and not typed_prompt)
-        active_prompt = typed_prompt or voice_prompt or quick_prompt
+        _raw_cand = (typed_prompt or voice_prompt or quick_prompt or '').strip()
+        active_prompt = _raw_cand if len(re.sub(r'[\W_]+', '', _raw_cand)) >= 2 else None
         active_prompt = active_prompt[:500] if active_prompt else active_prompt
         if active_prompt:
             st.session_state["chat_history"].append({"role": "user", "content": active_prompt})
