@@ -550,3 +550,63 @@ def load_shared_memory(client_id, memory_type=None, limit=20):
         LOGGER.warning("Local backup read failed: %s", error)
 
     return [], "Empty"
+
+
+def delete_shared_memory(client_id, content):
+    """Deletes a memory entry matching client_id and content across Supabase, MySQL, and local JSON."""
+    cid = (client_id or "asm_digpro").strip().lower()
+    target = str(content or "").strip()
+    removed = []
+    if not target:
+        return "Empty content"
+
+    # 1. Delete from Supabase REST API
+    try:
+        url, key = _supabase_settings()
+        if url and key:
+            q_cid = urllib.parse.quote(cid, safe="")
+            q_txt = urllib.parse.quote(target, safe="")
+            req = urllib.request.Request(
+                f"{url}/rest/v1/agent_memory?client_id=eq.{q_cid}&content=eq.{q_txt}",
+                headers=_api_headers(key),
+                method="DELETE",
+            )
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                resp.read()
+            removed.append("Supabase")
+    except Exception:
+        pass
+
+    # 2. Delete from MySQL if configured
+    try:
+        if _mysql_configured():
+            conn = _get_mysql_connection()
+            if conn is not None:
+                cur = conn.cursor()
+                cur.execute("DELETE FROM agent_memory WHERE client_id = %s AND content = %s", (cid, target))
+                conn.commit()
+                cur.close()
+                conn.close()
+                removed.append("MySQL")
+    except Exception:
+        pass
+
+    # 3. Delete from local JSON fallback
+    try:
+        entries = _read_local()
+        if isinstance(entries, list):
+            kept = [
+                e for e in entries
+                if not (
+                    str(e.get("client_id", "")).strip().lower() == cid
+                    and str(e.get("content", "")).strip() == target
+                )
+            ]
+            if len(kept) < len(entries):
+                with open(LOCAL_MEMORY_FILE, "w", encoding="utf-8") as f:
+                    json.dump(kept, f, indent=2, ensure_ascii=False)
+                removed.append("Local JSON")
+    except Exception:
+        pass
+
+    return ", ".join(removed) if removed else "Memory store"

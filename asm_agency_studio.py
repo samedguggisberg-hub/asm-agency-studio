@@ -2952,9 +2952,17 @@ with tab_learn:
     st.divider()
     st.markdown(f"#### 📚 Live Retrieved Memories ({memory_source})")
     if learned_items:
-        for item in learned_items:
+        for _m_idx, item in enumerate(learned_items):
+            _item_str = str(item)
             with st.container(border=True):
-                st.text(str(item))
+                _col_mem, _col_del = st.columns([5.2, 1], vertical_alignment="center")
+                with _col_mem:
+                    st.text(_item_str)
+                with _col_del:
+                    if st.button("🗑️ Delete", key=f"del_mem_{active_client_id}_{_m_idx}", use_container_width=True):
+                        _where = cloud_memory.delete_shared_memory(active_client_id, _item_str)
+                        st.session_state["memory_flash"] = ("success", f"🗑️ Deleted memory from {_where}.")
+                        st.rerun()
     else:
         st.info(
             f"No memories stored yet for {active_client_id}. Add one above to test your "
