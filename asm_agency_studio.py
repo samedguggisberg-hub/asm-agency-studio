@@ -29,6 +29,7 @@ st.markdown(
     @media (max-width: 768px) {
         .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100vw !important; overflow-x: hidden !important; }
         input, textarea, select { font-size: 16px !important; }
+        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="column"] { width: 100% !important; flex: 1 1 100% !important; }
     }
     </style>''',
     unsafe_allow_html=True,
@@ -751,6 +752,7 @@ st.markdown(
     @media (max-width: 768px) {
         .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100vw !important; overflow-x: hidden !important; }
         input, textarea, select { font-size: 16px !important; }
+        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="column"] { width: 100% !important; flex: 1 1 100% !important; }
     }
     </style>''',
     unsafe_allow_html=True,
@@ -1113,8 +1115,8 @@ with tab_public:
                 {"role": "assistant", "content": f"Welcome to {BUSINESS_NAME}! How can I help you today?"}
             ]
             st.rerun()
-        st.caption(f"Live knowledge synced from: {mem_source}")
-        st.markdown('<div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,rgba(13,148,136,0.25),rgba(15,23,42,0.95));border:1px solid rgba(45,212,191,0.32);border-radius:12px;padding:9px 14px;margin:4px 0 10px 0;"><div style="display:flex;align-items:center;gap:9px;"><span style="width:9px;height:9px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;display:inline-block;"></span><span style="font-weight:600;color:#f8fafc;font-size:0.92rem;">Live Online Concierge</span></div><span style="font-size:0.8rem;color:#5eead4;background:rgba(13,148,136,0.2);border:1px solid rgba(45,212,191,0.3);border-radius:999px;padding:2px 10px;">⚡ Avg reply &lt; 2s</span></div>', unsafe_allow_html=True)
+        st.caption("Live business catalog & hours active")
+        st.markdown('<div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,rgba(13,148,136,0.25),rgba(15,23,42,0.95));border:1px solid rgba(45,212,191,0.32);border-radius:12px;padding:9px 14px;margin:4px 0 10px 0;"><div style="display:flex;align-items:center;gap:9px;"><span style="width:9px;height:9px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;display:inline-block;"></span><span style="font-weight:600;color:#f8fafc;font-size:0.92rem;">Live Online Concierge</span></div><span style="font-size:0.8rem;color:#5eead4;background:rgba(13,148,136,0.2);border:1px solid rgba(45,212,191,0.3);border-radius:999px;padding:2px 10px;">🟢 Online 24/7</span></div>', unsafe_allow_html=True)
         chat_lang = "Auto-Detect Visitor Language"
 
         q1, q2, q3 = st.columns(3)
@@ -1750,8 +1752,8 @@ with tab_public:
                 {"role": "assistant", "content": f"Welcome to {BUSINESS_NAME}! How can I help you today?"}
             ]
             st.rerun()
-        st.caption(f"Live knowledge synced from: {mem_source}")
-        st.markdown('<div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,rgba(13,148,136,0.25),rgba(15,23,42,0.95));border:1px solid rgba(45,212,191,0.32);border-radius:12px;padding:9px 14px;margin:4px 0 10px 0;"><div style="display:flex;align-items:center;gap:9px;"><span style="width:9px;height:9px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;display:inline-block;"></span><span style="font-weight:600;color:#f8fafc;font-size:0.92rem;">Live Online Concierge</span></div><span style="font-size:0.8rem;color:#5eead4;background:rgba(13,148,136,0.2);border:1px solid rgba(45,212,191,0.3);border-radius:999px;padding:2px 10px;">⚡ Avg reply &lt; 2s</span></div>', unsafe_allow_html=True)
+        st.caption("Live business catalog & hours active")
+        st.markdown('<div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,rgba(13,148,136,0.25),rgba(15,23,42,0.95));border:1px solid rgba(45,212,191,0.32);border-radius:12px;padding:9px 14px;margin:4px 0 10px 0;"><div style="display:flex;align-items:center;gap:9px;"><span style="width:9px;height:9px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;display:inline-block;"></span><span style="font-weight:600;color:#f8fafc;font-size:0.92rem;">Live Online Concierge</span></div><span style="font-size:0.8rem;color:#5eead4;background:rgba(13,148,136,0.2);border:1px solid rgba(45,212,191,0.3);border-radius:999px;padding:2px 10px;">🟢 Online 24/7</span></div>', unsafe_allow_html=True)
 
         q1, q2, q3 = st.columns(3)
         quick_prompt = None
@@ -2074,6 +2076,7 @@ st.markdown(
     @media (max-width: 768px) {
         .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100vw !important; overflow-x: hidden !important; }
         input, textarea, select { font-size: 16px !important; }
+        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="column"] { width: 100% !important; flex: 1 1 100% !important; }
     }
     </style>''',
     unsafe_allow_html=True,
@@ -2549,8 +2552,9 @@ with tab_factory:
             staff_pin_input = st.text_input(
                 "Staff Portal PIN (min 6 characters):",
                 value=st.session_state["suggested_pin"],
+                type="password",
                 max_chars=20,
-                help="Give this PIN to the client. The generated file stores only a scrambled (hashed) copy.",
+                help="Hidden for security. Click Reveal/Copy after generating to share with your client.",
             )
 
         client_social_url = st.text_input(
@@ -2839,12 +2843,17 @@ with tab_learn:
     if flash:
         getattr(st, flash[0])(flash[1])
 
-    mem_type = st.selectbox(
+    mem_type_map = {
+        "FAQ or Price Update (Public Chatbot)": "faq_or_price_update",
+        "Winning Sales Pitch (Private)": "winning_pitch",
+        "Objection Handler (Private)": "objection_handler",
+    }
+    mem_type_label = st.selectbox(
         "Memory Category:",
-        ["faq_or_price_update", "winning_pitch", "objection_handler"],
-        help="Only 'faq_or_price_update' is shown to a client's public chatbot. "
-        "The other two stay private.",
+        list(mem_type_map.keys()),
+        help="Only 'FAQ or Price Update' is shown to a client's public chatbot. The other two stay private.",
     )
+    mem_type = mem_type_map[mem_type_label]
     new_memory_text = st.text_area(
         "Enter knowledge, FAQ, price update, or winning pitch:",
         placeholder="e.g. Weekend consultation fee is now GHS 200. Free follow-up within 7 days.",
@@ -2887,8 +2896,7 @@ with tab_upgrade:
     st.subheader("Code Helper (Syntax-Checked, Never Run Here)")
     st.caption(
         "Describe a new capability. The studio uses your client's learned memory, "
-        "syntax-checks the candidate code (it is never run here), and lets you inspect "
-        "it before using it."
+        "syntax-checks the candidate code (it is never run here). A syntax check only proves valid Python — always read and test the code carefully before using it."
     )
     upgrade_request = st.text_area(
         "What new feature or helper function should the agent write?",

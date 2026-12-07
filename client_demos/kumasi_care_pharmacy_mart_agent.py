@@ -22,6 +22,7 @@ st.markdown(
     @media (max-width: 768px) {
         .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100vw !important; overflow-x: hidden !important; }
         input, textarea, select { font-size: 16px !important; }
+        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="column"] { width: 100% !important; flex: 1 1 100% !important; }
     }
     </style>''',
     unsafe_allow_html=True,
@@ -117,7 +118,7 @@ INDUSTRY = "Retail Pharmacy & Healthcare BI"
 LOCATION = "Adum, Kumasi, Ghana"
 BUSINESS_WHATSAPP = "233554044168"
 OWNER_EMAIL = "samedguggisberg@gmail.com"
-SERVICES_INFO = "*   **Prescription Refill & OTC Medicine**: From GHS 20\n*   **Blood Pressure & Malaria Rapid Test**: GHS 35\n*   **Skincare & Wellness Consultation**: GHS 50\n*   **Same-Day Kumasi Rider Delivery**: GHS 25\n*   **Operating Hours**: Monday \u2013 Saturday, 8:00 AM \u2013 9:00 PM"
+SERVICES_INFO = "- Prescription Refill & OTC Medicine — From GHS 20\n- Blood Pressure & Malaria Rapid Test — GHS 35\n- Skincare & Wellness Consultation — GHS 50\n- Same-Day Kumasi Rider Delivery — GHS 25\n- Operating Hours — Monday to Saturday, 8:00 AM – 9:00 PM"
 CONVERSION_GOAL = "Recommend Product & WhatsApp Order Handoff"
 ACCENT_COLOR = "#0d9488"
 STAFF_PIN_SALT = "c7f5651e374e2753"
@@ -436,8 +437,8 @@ with tab_public:
                 {"role": "assistant", "content": f"Welcome to {BUSINESS_NAME}! How can I help you today?"}
             ]
             st.rerun()
-        st.caption(f"Live knowledge synced from: {mem_source}")
-        st.markdown('<div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,rgba(13,148,136,0.25),rgba(15,23,42,0.95));border:1px solid rgba(45,212,191,0.32);border-radius:12px;padding:9px 14px;margin:4px 0 10px 0;"><div style="display:flex;align-items:center;gap:9px;"><span style="width:9px;height:9px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;display:inline-block;"></span><span style="font-weight:600;color:#f8fafc;font-size:0.92rem;">Live Online Concierge</span></div><span style="font-size:0.8rem;color:#5eead4;background:rgba(13,148,136,0.2);border:1px solid rgba(45,212,191,0.3);border-radius:999px;padding:2px 10px;">⚡ Avg reply &lt; 2s</span></div>', unsafe_allow_html=True)
+        st.caption("Live catalog & pharmacy hours active")
+        st.markdown('<div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,rgba(13,148,136,0.25),rgba(15,23,42,0.95));border:1px solid rgba(45,212,191,0.32);border-radius:12px;padding:9px 14px;margin:4px 0 10px 0;"><div style="display:flex;align-items:center;gap:9px;"><span style="width:9px;height:9px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;display:inline-block;"></span><span style="font-weight:600;color:#f8fafc;font-size:0.92rem;">Live Online Concierge</span></div><span style="font-size:0.8rem;color:#5eead4;background:rgba(13,148,136,0.2);border:1px solid rgba(45,212,191,0.3);border-radius:999px;padding:2px 10px;">🟢 Online 24/7</span></div>', unsafe_allow_html=True)
         chat_lang = "Auto-Detect Visitor Language"
 
         q1, q2, q3 = st.columns(3)
@@ -446,8 +447,8 @@ with tab_public:
             quick_prompt = "What services do you offer and what are your prices?"
         if q2.button("🕒 Hours & Location", use_container_width=True):
             quick_prompt = "What are your opening hours and exact location?"
-        if q3.button("📅 How to Book", use_container_width=True):
-            quick_prompt = "How do I book an appointment?"
+        if q3.button("🛵 Pickup & Delivery", use_container_width=True):
+            quick_prompt = "How do I place an order for pickup or delivery?"
 
         st.session_state.setdefault(
             "chat_history",
@@ -528,7 +529,7 @@ with tab_public:
             st.markdown(SERVICES_INFO)
             _catalog_items = {}
             for _raw_ln in SERVICES_INFO.splitlines():
-                _m_price = re.search(r"\*\*([^*]+)\*\*.*?(?:GHS|₵)\s*(\d+(?:\.\d+)?)", _raw_ln, flags=re.I)
+                _m_price = re.search(r"^[-•*]\s*(.+?)\s*[—:-]\s*(?:From\s*)?(?:GHS|₵)\s*(\d+(?:\.\d+)?)", _raw_ln.strip(), flags=re.I)
                 if _m_price:
                     _label = f"{_m_price.group(1).strip()} (GHS {_m_price.group(2)})"
                     _catalog_items[_label] = float(_m_price.group(2))
@@ -556,9 +557,9 @@ with tab_public:
         with st.form("booking_form", clear_on_submit=False):
             cust_name = st.text_input("Full Name", max_chars=80)
             cust_phone = st.text_input("International Phone / WhatsApp (e.g. 055... or +44...)", max_chars=30)
-            pref_date = st.date_input("Preferred Date", value=datetime.date.today() + datetime.timedelta(days=1), min_value=datetime.date.today())
-            pref_time = st.time_input("Preferred Time", value=datetime.time(10, 0))
-            details = st.text_area("Service & Notes", height=90, max_chars=500)
+            pref_date = st.date_input("Preferred Pickup / Delivery Date", value=datetime.date.today() + datetime.timedelta(days=1), min_value=datetime.date.today())
+            pref_time = st.time_input("Preferred Pickup / Delivery Time", value=datetime.time(10, 0))
+            details = st.text_area("Order Items & Pickup or Delivery Address", height=90, max_chars=500)
             consent = st.checkbox(f"I agree that {BUSINESS_NAME} may store my name and phone number to respond to this request.", key="booking_consent")
             submitted = st.form_submit_button("✅ Confirm & Continue", use_container_width=True)
 
