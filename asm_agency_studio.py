@@ -1196,8 +1196,20 @@ with tab_public:
                         if is_voice_turn:
                             _auto_mp3 = synthesize_reply_audio(reply, chat_lang)
                             if _auto_mp3:
+                                st.session_state["last_reply_audio"] = _auto_mp3
+                                st.session_state["last_reply_tts_text"] = ""
                                 st.audio(_auto_mp3, format="audio/mp3", autoplay=True)
+                            else:
+                                st.session_state["last_reply_audio"] = None
+                                st.session_state["last_reply_tts_text"] = re.sub(r"[\*#_`>\[\]]+", "", reply)[:320]
             st.session_state["chat_history"].append({"role": "assistant", "content": reply})
+        if st.session_state.get("last_reply_audio"):
+            st.audio(st.session_state["last_reply_audio"], format="audio/mp3")
+        elif st.session_state.get("last_reply_tts_text"):
+            import json as _json, streamlit.components.v1 as _tts_comp
+            _spoken = _json.dumps(st.session_state["last_reply_tts_text"])
+            _tts_comp.html(f"<script>try{{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance({_spoken});u.rate=1.0;window.speechSynthesis.speak(u);}}catch(e){{}}</script>", height=0)
+            st.session_state["last_reply_tts_text"] = ""
         _last_a = next((m["content"] for m in reversed(st.session_state.get("chat_history", [])) if m.get("role") == "assistant"), "")
         _wa_d = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
         if _last_a and _wa_d and len(st.session_state.get("chat_history", [])) > 1:
@@ -1853,8 +1865,20 @@ with tab_public:
                         if is_voice_turn:
                             _auto_mp3 = synthesize_reply_audio(reply, chat_lang)
                             if _auto_mp3:
+                                st.session_state["last_reply_audio"] = _auto_mp3
+                                st.session_state["last_reply_tts_text"] = ""
                                 st.audio(_auto_mp3, format="audio/mp3", autoplay=True)
+                            else:
+                                st.session_state["last_reply_audio"] = None
+                                st.session_state["last_reply_tts_text"] = re.sub(r"[\*#_`>\[\]]+", "", reply)[:320]
             st.session_state["chat_history"].append({"role": "assistant", "content": reply})
+        if st.session_state.get("last_reply_audio"):
+            st.audio(st.session_state["last_reply_audio"], format="audio/mp3")
+        elif st.session_state.get("last_reply_tts_text"):
+            import json as _json, streamlit.components.v1 as _tts_comp
+            _spoken = _json.dumps(st.session_state["last_reply_tts_text"])
+            _tts_comp.html(f"<script>try{{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance({_spoken});u.rate=1.0;window.speechSynthesis.speak(u);}}catch(e){{}}</script>", height=0)
+            st.session_state["last_reply_tts_text"] = ""
         _last_a = next((m["content"] for m in reversed(st.session_state.get("chat_history", [])) if m.get("role") == "assistant"), "")
         _wa_d = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
         if _last_a and _wa_d and len(st.session_state.get("chat_history", [])) > 1:
