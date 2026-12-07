@@ -1159,7 +1159,7 @@ with tab_public:
                 st.session_state[bk] = raw_b64
                 try: return _AudioPayload(base64.b64decode(raw_b64))
                 except Exception: return None
-            if hasattr(st, "audio_input"):
+            if hasattr(st, "audio_input") and st.toggle("Tap mic fallback", value=False, key=f"{kp}_use_fb"):
                 fb = st.audio_input("Tap Mic", label_visibility="collapsed", key=f"{kp}_fb")
                 if fb is not None: return fb
             return None
@@ -1817,7 +1817,7 @@ with tab_public:
                 st.session_state[bk] = raw_b64
                 try: return _AudioPayload(base64.b64decode(raw_b64))
                 except Exception: return None
-            if hasattr(st, "audio_input"):
+            if hasattr(st, "audio_input") and st.toggle("Tap mic fallback", value=False, key=f"{kp}_use_fb"):
                 fb = st.audio_input("Tap Mic", label_visibility="collapsed", key=f"{kp}_fb")
                 if fb is not None: return fb
             return None

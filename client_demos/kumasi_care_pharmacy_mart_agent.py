@@ -572,7 +572,7 @@ with tab_public:
                 except Exception:
                     return None
 
-            if hasattr(st, "audio_input"):
+            if hasattr(st, "audio_input") and st.toggle("Tap mic fallback", value=False, key=f"{key_prefix}_use_fb"):
                 fb = st.audio_input("🎙️ Tap Mic", label_visibility="collapsed", key=f"{key_prefix}_fb")
                 if fb is not None:
                     return fb
