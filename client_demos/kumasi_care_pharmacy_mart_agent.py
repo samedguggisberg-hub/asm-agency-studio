@@ -117,12 +117,10 @@ BUSINESS_NAME = "Kumasi Care Pharmacy & Mart"
 INDUSTRY = "Retail Pharmacy & Healthcare BI"
 LOCATION = "Adum, Kumasi, Ghana"
 BUSINESS_WHATSAPP = "233554044168"
-OWNER_EMAIL = "samedguggisberg@gmail.com"
+OWNER_EMAIL = ""
 SERVICES_INFO = "- Prescription Refill & OTC Medicine — From GHS 20\n- Blood Pressure & Malaria Rapid Test — GHS 35\n- Skincare & Wellness Consultation — GHS 50\n- Same-Day Kumasi Rider Delivery — GHS 25\n- Operating Hours — Monday to Saturday, 8:00 AM – 9:00 PM"
 CONVERSION_GOAL = "Quick Order & WhatsApp Checkout"
 ACCENT_COLOR = "#0d9488"
-STAFF_PIN_SALT = "c7f5651e374e2753"
-STAFF_PIN_HASH = "d580fdaafe4af728eb102c7b8c6048ddbff9902029c2e7a7d765df040ba1784b"
 CLIENT_URL = ""
 WHITE_LABEL = False
 
@@ -135,6 +133,9 @@ def get_secret(name, default=""):
         return str(st.secrets.get(name, default)).strip().strip('"').strip("'")
     except Exception:
         return default
+
+
+OWNER_EMAIL = get_secret(f"{CLIENT_ID.upper()}_OWNER_EMAIL")
 
 
 def call_groq_chat(system_prompt, messages, temperature=0.35, max_tokens=700):
@@ -182,13 +183,11 @@ PIN_WINDOW_SECONDS = 300
 
 
 def pin_matches(entered):
-    # A deployment secret named <CLIENT_ID>_PIN (plain text) overrides the PIN built into this file.
     entered_bytes = str(entered).encode("utf-8")
     override = get_secret(f"{CLIENT_ID.upper()}_PIN")
-    if override:
-        return hmac.compare_digest(entered_bytes, override.encode("utf-8"))
-    digest = hashlib.pbkdf2_hmac("sha256", entered_bytes, STAFF_PIN_SALT.encode("utf-8"), 200_000).hex()
-    return hmac.compare_digest(digest.encode("ascii"), STAFF_PIN_HASH.encode("ascii"))
+    return bool(override) and hmac.compare_digest(
+        entered_bytes, override.encode("utf-8")
+    )
 
 
 @st.cache_resource
@@ -630,17 +629,11 @@ with tab_public:
             _q_wa = urlunsplit(("https", "wa.me", "/" + _wa_d, "text=" + quote(f"Hi {BUSINESS_NAME}, following up on: {_last_a[:220]}"), ""))
             st.link_button("📲 Continue This Inquiry on WhatsApp", _q_wa, use_container_width=True)
 
-        with st.expander("📎 Attach Prescription, Photo or MoMo Receipt", expanded=False):
-            _doc = st.file_uploader("Upload image or PDF (max 5 MB):", type=["png", "jpg", "jpeg", "webp", "pdf"], key="chat_doc_upload")
-            _doc_note = st.text_input("Optional note (e.g. MoMo Ref ID or delivery address):", key="chat_doc_note")
-            if _doc is not None and st.button("📤 Send Attachment to Staff & WhatsApp", key="send_chat_doc_btn", use_container_width=True):
-                _ref_txt = f"Attachment: {_doc.name} ({round(_doc.size/1024, 1)} KB) | Note: {_doc_note.strip() or 'None'}"
-                save_memory(CLIENT_ID, "lead_log", _ref_txt)
-                st.success(f"Received `{_doc.name}`! Staff can see this in the Owner Portal.")
-                _wa_u = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
-                if _wa_u:
-                    _wlink = urlunsplit(("https", "wa.me", "/" + _wa_u, "text=" + quote(f"Hello {BUSINESS_NAME}, I just uploaded {_doc.name} ({_doc_note.strip() or 'see details'})."), ""))
-                    st.link_button("📲 Share File Note on WhatsApp", _wlink, use_container_width=True)
+        with st.expander("📎 Attachments", expanded=False):
+            st.info(
+                "File attachments are not delivered by this demo. Please share files "
+                "directly with the business over WhatsApp; do not upload sensitive files here."
+            )
 
         wa_clean = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
         if wa_clean:
@@ -845,13 +838,8 @@ with tab_analytics:
 
 with tab_owner:
     st.subheader(f"📋 {BUSINESS_NAME} — Receptionist & Owner Portal")
-    c_demo_info, c_demo_btn = st.columns([3, 1.3])
-    with c_demo_info:
-        st.info("🧪 **Interactive Demo Mode:** Use Demo Staff / Owner PIN **`202699`** to test updating live prices, FAQs, and viewing leads.")
-    with c_demo_btn:
-        if st.button("🔓 Use Demo PIN (202699)", key="autofill_demo_pin", use_container_width=True):
-            st.session_state["owner_portal_pin"] = "202699"
-            st.rerun()
+    if not get_secret(f"{CLIENT_ID.upper()}_PIN"):
+        st.warning("Owner portal is locked. Configure the client PIN in deployment secrets.")
     st.text_input("Enter Staff / Owner PIN:", type="password", key="owner_portal_pin")
     if owner_pin_entered:
         if owner_ok:

@@ -4,6 +4,8 @@ import logging
 import os
 import tempfile
 import threading
+import urllib.parse
+import urllib.request
 
 import requests
 
@@ -553,60 +555,99 @@ def load_shared_memory(client_id, memory_type=None, limit=20):
 
 
 def delete_shared_memory(client_id, content):
-    """Deletes a memory entry matching client_id and content across Supabase, MySQL, and local JSON."""
+    """Deletes a matching entry and reports whether a backend confirmed the change."""
     cid = (client_id or "asm_digpro").strip().lower()
     target = str(content or "").strip()
-    removed = []
+    removed, failed = [], []
     if not target:
-        return "Empty content"
+        return False, "Empty content."
 
-    # 1. Delete from Supabase REST API
-    try:
-        url, key = _supabase_settings()
-        if url and key:
+    url, key = _supabase_settings()
+    if url and key:
+        try:
             q_cid = urllib.parse.quote(cid, safe="")
             q_txt = urllib.parse.quote(target, safe="")
+            headers = _api_headers(key)
+            headers["Prefer"] = "return=representation"
             req = urllib.request.Request(
                 f"{url}/rest/v1/agent_memory?client_id=eq.{q_cid}&content=eq.{q_txt}",
-                headers=_api_headers(key),
+                headers=headers,
                 method="DELETE",
             )
             with urllib.request.urlopen(req, timeout=12) as resp:
-                resp.read()
-            removed.append("Supabase")
-    except Exception:
-        pass
+                if resp.read():
+                    removed.append("Supabase")
+        except Exception as error:
+            LOGGER.warning("Supabase memory delete failed: %s", type(error).__name__)
+            failed.append("Supabase")
 
-    # 2. Delete from MySQL if configured
+    conn = None
+    cur = None
     try:
         if _mysql_configured():
             conn = _get_mysql_connection()
             if conn is not None:
                 cur = conn.cursor()
-                cur.execute("DELETE FROM agent_memory WHERE client_id = %s AND content = %s", (cid, target))
-                conn.commit()
-                cur.close()
-                conn.close()
-                removed.append("MySQL")
-    except Exception:
-        pass
-
-    # 3. Delete from local JSON fallback
-    try:
-        entries = _read_local()
-        if isinstance(entries, list):
-            kept = [
-                e for e in entries
-                if not (
-                    str(e.get("client_id", "")).strip().lower() == cid
-                    and str(e.get("content", "")).strip() == target
+                cur.execute(
+                    "DELETE FROM agent_memory WHERE client_id = %s AND content = %s",
+                    (cid, target),
                 )
-            ]
-            if len(kept) < len(entries):
-                with open(LOCAL_MEMORY_FILE, "w", encoding="utf-8") as f:
-                    json.dump(kept, f, indent=2, ensure_ascii=False)
-                removed.append("Local JSON")
-    except Exception:
-        pass
+                affected = cur.rowcount
+                conn.commit()
+                if affected:
+                    removed.append("MySQL")
+    except Exception as error:
+        LOGGER.warning("MySQL memory delete failed: %s", type(error).__name__)
+        failed.append("MySQL")
+    finally:
+        if cur is not None:
+            try:
+                cur.close()
+            except Exception as error:
+                LOGGER.warning("Could not close MySQL memory cursor: %s", type(error).__name__)
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception as error:
+                LOGGER.warning("Could not close MySQL memory connection: %s", type(error).__name__)
 
-    return ", ".join(removed) if removed else "Memory store"
+    try:
+        if os.path.exists(LOCAL_FALLBACK_FILE):
+            with _LOCAL_LOCK:
+                entries = _read_local()
+                kept = [
+                    entry for entry in entries
+                    if not (
+                        isinstance(entry, dict)
+                        and str(entry.get("client_id", "")).strip().lower() == cid
+                        and str(entry.get("content", "")).strip() == target
+                    )
+                ]
+                if len(kept) < len(entries):
+                    temp_path = None
+                    try:
+                        folder = os.path.dirname(os.path.abspath(LOCAL_FALLBACK_FILE))
+                        with tempfile.NamedTemporaryFile(
+                            "w",
+                            dir=folder,
+                            suffix=".tmp",
+                            delete=False,
+                            encoding="utf-8",
+                        ) as temp_file:
+                            temp_path = temp_file.name
+                            json.dump(kept, temp_file, indent=2, ensure_ascii=False)
+                        os.replace(temp_path, LOCAL_FALLBACK_FILE)
+                        temp_path = None
+                    finally:
+                        if temp_path and os.path.exists(temp_path):
+                            os.remove(temp_path)
+                    removed.append("Local JSON")
+    except Exception as error:
+        LOGGER.warning("Local JSON memory delete failed: %s", type(error).__name__)
+        failed.append("Local JSON")
+
+    if removed:
+        return True, ", ".join(removed)
+    if failed:
+        return False, "Delete failed in: " + ", ".join(failed)
+    return False, "No matching memory was found."

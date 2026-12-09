@@ -128,10 +128,10 @@ div[data-testid="stChatInput"] > div {
 
 
 
-.asm-step-hdr { font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #38bdf8; margin: 14px 0 6px; }
+.asm-step-hdr { font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #0d9488; margin: 14px 0 6px; }
 .asm-tpl-card { background: rgba(17, 24, 39, 0.9); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 14px; padding: 14px 16px; margin-bottom: 8px; min-height: 92px; }
-.asm-tpl-card.active { border: 2px solid #0ea5e9; background: rgba(14, 165, 233, 0.12); }
-.asm-preview-box { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 16px; padding: 18px 20px; margin: 12px 0; }
+.asm-tpl-card.active { border: 2px solid #0d9488; background: rgba(13, 148, 136, 0.12); }
+.asm-preview-box { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); border: 1px solid rgba(13, 148, 136, 0.35); border-radius: 16px; padding: 18px 20px; margin: 12px 0; }
 
 /* === Full-Width Centered Container === */
 section[data-testid="stMain"] .block-container {
@@ -665,7 +665,7 @@ def build_deploy_zip(agent_filename, agent_code):
         zf.writestr("requirements.txt", REQUIREMENTS_TEXT)
         zf.writestr("README.md", deploy_readme(agent_filename, slug))
         zf.writestr("secrets.toml.example", secrets_example(slug))
-        zf.writestr(".streamlit/config.toml", '[theme]\nbase = "dark"\nprimaryColor = "#0ea5e9"\nbackgroundColor = "#090d16"\nsecondaryBackgroundColor = "#111827"\ntextColor = "#f8fafc"\nfont = "sans serif"\n')
+        zf.writestr(".streamlit/config.toml", '[theme]\nbase = "dark"\nprimaryColor = "#0d9488"\nbackgroundColor = "#090d16"\nsecondaryBackgroundColor = "#111827"\ntextColor = "#f8fafc"\nfont = "sans serif"\n')
         for helper_file in ("cloud_memory.py", "global_booking.py", "multilingual_fallback.py"):
             helper_path = os.path.join(base_dir, helper_file)
             if os.path.exists(helper_path):
@@ -1032,7 +1032,7 @@ st.markdown(
     f".asm-hero {{padding: 24px 28px; border-radius: 16px; color: #ffffff; margin-bottom: 18px; background: linear-gradient(125deg, #0f172a 0%, #1e293b 45%, {ACCENT_COLOR} 100%);}}"
     ".asm-footer {margin-top: 36px; padding: 16px 0; border-top: 1px solid rgba(148, 163, 184, 0.22); text-align: center; font-size: 13px; color: #64748b;}"
     f".asm-footer a {{color: {ACCENT_COLOR}; text-decoration: none; font-weight: 600; margin: 0 8px;}}"
-    "
+    '''
 /* === ASM Modern SaaS Chatbot Interface === */
 div[data-testid="stVerticalBlockBorderWrapper"] {
     background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(17, 24, 39, 0.98) 100%) !important;
@@ -1079,7 +1079,7 @@ div[data-testid="stChatInput"] > div {
     box-shadow: 0 4px 18px rgba(13, 148, 136, 0.15) !important;
 }
 
-</style>"
+</style>'''
     '<div class="asm-hero">'
     f'<p style="margin:0; font-size:12px; font-weight:700;">🟢 AI CONCIERGE &bull; {html.escape(INDUSTRY.upper())}</p>'
     f'<h1 style="margin:8px 0 4px; font-size:28px; color:#ffffff;">{html.escape(BUSINESS_NAME)}</h1>'
@@ -1216,17 +1216,11 @@ with tab_public:
             _q_wa = urlunsplit(("https", "wa.me", "/" + _wa_d, "text=" + quote(f"Hi {BUSINESS_NAME}, following up on: {_last_a[:220]}"), ""))
             st.link_button("📲 Continue This Inquiry on WhatsApp", _q_wa, use_container_width=True)
 
-        with st.expander("📎 Attach Prescription, Photo or MoMo Receipt", expanded=False):
-            _doc = st.file_uploader("Upload image or PDF (max 5 MB):", type=["png", "jpg", "jpeg", "webp", "pdf"], key="chat_doc_upload")
-            _doc_note = st.text_input("Optional note (e.g. MoMo Ref ID or delivery address):", key="chat_doc_note")
-            if _doc is not None and st.button("📤 Send Attachment to Staff & WhatsApp", key="send_chat_doc_btn", use_container_width=True):
-                _ref_txt = f"Attachment: {_doc.name} ({round(_doc.size/1024, 1)} KB) | Note: {_doc_note.strip() or 'None'}"
-                save_memory(CLIENT_ID, "lead_log", _ref_txt)
-                st.success(f"Received `{_doc.name}`! Staff can see this in the Owner Portal.")
-                _wa_u = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
-                if _wa_u:
-                    _wlink = urlunsplit(("https", "wa.me", "/" + _wa_u, "text=" + quote(f"Hello {BUSINESS_NAME}, I just uploaded {_doc.name} ({_doc_note.strip() or 'see details'})."), ""))
-                    st.link_button("📲 Share File Note on WhatsApp", _wlink, use_container_width=True)
+        with st.expander("📎 Attachments", expanded=False):
+            st.info(
+                "File attachments are not delivered by this demo. Please share files "
+                "directly with the business over WhatsApp; do not upload sensitive files here."
+            )
 
         wa_clean = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
         if wa_clean:
@@ -1697,7 +1691,7 @@ st.markdown(
     f".asm-hero {{padding: 24px 28px; border-radius: 16px; color: #ffffff; margin-bottom: 18px; background: linear-gradient(125deg, #0f172a 0%, #1e293b 45%, {ACCENT_COLOR} 100%);}}"
     ".asm-footer {margin-top: 36px; padding: 16px 0; border-top: 1px solid rgba(148, 163, 184, 0.22); text-align: center; font-size: 13px; color: #64748b;}"
     f".asm-footer a {{color: {ACCENT_COLOR}; text-decoration: none; font-weight: 600; margin: 0 8px;}}"
-    "
+    '''
 /* === ASM Modern SaaS Chatbot Interface === */
 div[data-testid="stVerticalBlockBorderWrapper"] {
     background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(17, 24, 39, 0.98) 100%) !important;
@@ -1744,7 +1738,7 @@ div[data-testid="stChatInput"] > div {
     box-shadow: 0 4px 18px rgba(13, 148, 136, 0.15) !important;
 }
 
-</style>"
+</style>'''
     '<div class="asm-hero">'
     f'<p style="margin:0; font-size:12px; font-weight:700;">🚀 PRO BUSINESS SUITE &bull; {html.escape(INDUSTRY.upper())}</p>'
     f'<h1 style="margin:8px 0 4px; font-size:28px; color:#ffffff;">{html.escape(BUSINESS_NAME)}</h1>'
@@ -1885,17 +1879,11 @@ with tab_public:
             _q_wa = urlunsplit(("https", "wa.me", "/" + _wa_d, "text=" + quote(f"Hi {BUSINESS_NAME}, following up on: {_last_a[:220]}"), ""))
             st.link_button("📲 Continue This Inquiry on WhatsApp", _q_wa, use_container_width=True)
 
-        with st.expander("📎 Attach Prescription, Photo or MoMo Receipt", expanded=False):
-            _doc = st.file_uploader("Upload image or PDF (max 5 MB):", type=["png", "jpg", "jpeg", "webp", "pdf"], key="chat_doc_upload")
-            _doc_note = st.text_input("Optional note (e.g. MoMo Ref ID or delivery address):", key="chat_doc_note")
-            if _doc is not None and st.button("📤 Send Attachment to Staff & WhatsApp", key="send_chat_doc_btn", use_container_width=True):
-                _ref_txt = f"Attachment: {_doc.name} ({round(_doc.size/1024, 1)} KB) | Note: {_doc_note.strip() or 'None'}"
-                save_memory(CLIENT_ID, "lead_log", _ref_txt)
-                st.success(f"Received `{_doc.name}`! Staff can see this in the Owner Portal.")
-                _wa_u = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
-                if _wa_u:
-                    _wlink = urlunsplit(("https", "wa.me", "/" + _wa_u, "text=" + quote(f"Hello {BUSINESS_NAME}, I just uploaded {_doc.name} ({_doc_note.strip() or 'see details'})."), ""))
-                    st.link_button("📲 Share File Note on WhatsApp", _wlink, use_container_width=True)
+        with st.expander("📎 Attachments", expanded=False):
+            st.info(
+                "File attachments are not delivered by this demo. Please share files "
+                "directly with the business over WhatsApp; do not upload sensitive files here."
+            )
 
         wa_clean = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
         if wa_clean:
@@ -2323,7 +2311,7 @@ st.markdown(
     f".bi-hero {{padding: 22px 26px; border-radius: 16px; color: #ffffff; margin-bottom: 18px; background: linear-gradient(125deg, #0f172a 0%, #1e293b 48%, {ACCENT_COLOR} 100%);}}"
     ".asm-footer {margin-top: 36px; padding: 16px 0; border-top: 1px solid rgba(148, 163, 184, 0.22); text-align: center; font-size: 13px; color: #64748b;}"
     f".asm-footer a {{color: {ACCENT_COLOR}; text-decoration: none; font-weight: 600; margin: 0 8px;}}"
-    "
+    '''
 /* === ASM Modern SaaS Chatbot Interface === */
 div[data-testid="stVerticalBlockBorderWrapper"] {
     background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(17, 24, 39, 0.98) 100%) !important;
@@ -2370,7 +2358,7 @@ div[data-testid="stChatInput"] > div {
     box-shadow: 0 4px 18px rgba(13, 148, 136, 0.15) !important;
 }
 
-</style>"
+</style>'''
     '<div class="bi-hero">'
     f'<p style="margin:0; font-size:11px; font-weight:700;">📊 {html.escape(BUSINESS_NAME.upper())} &bull; AI DATA ANALYST</p>'
     f'<h1 style="margin: 8px 0 4px; font-size: 27px; color: #ffffff;">{html.escape(BUSINESS_NAME)} — Chart &amp; Data Studio</h1>'
@@ -2827,15 +2815,14 @@ with tab_factory:
         for warning in built["warnings"]:
             st.warning(warning)
         st.markdown('<div class="asm-step-hdr">Step 4 of 4 — Preview, Download, or Test</div>', unsafe_allow_html=True)
-        st.success(f"✅ Saved `{built['slug']}_agent.py` to your workspace and cloud portfolio.")
-        st.markdown(
-            f'<div class="asm-preview-box">'
-            f'<div style="font-size:11px;font-weight:700;color:#38bdf8;text-transform:uppercase;">Live Agent Preview</div>'
-            f'<h3 style="margin:4px 0 6px;color:#ffffff;">{built["name"]}</h3>'
-            f'<p style="margin:0;font-size:13.5px;color:#cbd5e1;">File: <code>{built["slug"]}_agent.py</code> &bull; Staff PIN: <code>{built.get("staff_pin", "******")}</code> &bull; Status: {built["status"]}</p>'
-            f'</div>',
-            unsafe_allow_html=True,
-        )
+        st.caption(f"Generated source ready to review or download: `{built['slug']}_agent.py`.")
+        with st.container(border=True):
+            st.caption("Live Agent Preview")
+            st.subheader(built["name"])
+            st.text(
+                f"File: {built['slug']}_agent.py | "
+                f"Staff PIN: {built.get('staff_pin', '******')} | Status: {built['status']}"
+            )
         with st.expander("👀 Inspect Generated Python Source Code", expanded=False):
             st.code(built["code"], language="python")
         col_dl, col_zip, col_run = st.columns(3)
@@ -2960,8 +2947,11 @@ with tab_learn:
                     st.text(_item_str)
                 with _col_del:
                     if st.button("🗑️ Delete", key=f"del_mem_{active_client_id}_{_m_idx}", use_container_width=True):
-                        _where = cloud_memory.delete_shared_memory(active_client_id, _item_str)
-                        st.session_state["memory_flash"] = ("success", f"🗑️ Deleted memory from {_where}.")
+                        _deleted, _where = cloud_memory.delete_shared_memory(active_client_id, _item_str)
+                        st.session_state["memory_flash"] = (
+                            "success" if _deleted else "error",
+                            f"🗑️ {_where}." if _deleted else f"🗑️ {_where}",
+                        )
                         st.rerun()
     else:
         st.info(
@@ -3074,17 +3064,32 @@ with tab_portfolio:
             _p_client = st.text_input("Prospect / Business Name:", placeholder="e.g. Sreve Alangora", key="prop_client_name")
             _p_pkg = st.selectbox("Package Tier:", ["Starter AI Concierge Setup — GHS 350 ($30 USD)", "Pro Business Suite Setup (Concierge + Sales BI) — GHS 650 ($55 USD)"], key="prop_pkg_tier")
             if _p_client.strip():
+                _contact_phone = _read_secret("AGENCY_CONTACT_WHATSAPP")
+                _contact_email = _read_secret("AGENCY_CONTACT_EMAIL")
+                _contact_methods = [
+                    f"WhatsApp ({_contact_phone})" if _contact_phone else "",
+                    f"email {_contact_email}" if _contact_email else "",
+                ]
+                _contact_methods = [method for method in _contact_methods if method]
+                _prepared_by = "Prepared by: ASM DigPro AI (Kumasi, Ghana)"
+                if _contact_phone:
+                    _prepared_by += f" | WhatsApp: {_contact_phone}"
+                _start_line = (
+                    "To Start: Reply 'APPROVED' via " + " or ".join(_contact_methods) + "."
+                    if _contact_methods
+                    else "To Start: Contact ASM DigPro through your established channel."
+                )
                 _prop_txt = (
                     f"PROPOSAL: CUSTOM AI SYSTEM FOR {_p_client.strip().upper()}\n"
-                    f"Prepared by: ASM DigPro AI (Kumasi, Ghana) | WhatsApp: +233 55 404 4168\n"
+                    f"{_prepared_by}\n"
                     f"Selected Package: {_p_pkg}\n"
-                    f"Live Demo: https://streamlit.app (Demo Owner PIN: 202699)\n\n"
+                    f"Live Demo: https://streamlit.app (configure the owner PIN in deployment secrets)\n\n"
                     f"Included Deliverables (48-Hour Turnaround):\n"
                     f"1. 24/7 AI Concierge trained on your exact services, prices & hours\n"
                     f"2. Automatic Local Ghanaian (Twi, Ga, Fante, Pidgin) & Global Language Detection\n"
                     f"3. Interactive Order Cart & 1-Click WhatsApp Checkout Handoff\n"
                     f"4. PIN-Protected Receptionist & Owner Portal with Cloud Sync & CSV Export\n\n"
-                    f"To Start: Reply 'APPROVED' on WhatsApp (+233 55 404 4168) or email samedguggisberg@gmail.com."
+                    f"{_start_line}"
                 )
                 st.text_area("Ready-to-Copy Proposal:", value=_prop_txt, height=210, key="prop_preview_box")
                 st.download_button("⬇️ Download Proposal (.txt)", data=_prop_txt.encode("utf-8"), file_name=f"ASM_Proposal_{make_client_slug(_p_client)}.txt", mime="text/plain", use_container_width=True)
