@@ -27,7 +27,9 @@ st.markdown(
     }
     @media (max-width: 768px) {
         .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100% !important; min-width: 0 !important; }
-        input, textarea, select { font-size: 16px !important; }
+        input:not([type="checkbox"]):not([type="radio"]), textarea, select { font-size: 16px !important; min-height: 44px !important; }
+        button, [role="tab"], .stLinkButton > a { min-width: 44px !important; min-height: 44px !important; }
+        .stCheckbox label, .stRadio label { min-height: 44px !important; }
         [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="column"] { width: 100% !important; flex: 1 1 100% !important; }
     }
     </style>''',
@@ -774,8 +776,27 @@ if not engine_status:
         )
     else:
         engine_status = "Local Ollama (awaiting response)"
-storage_status = st.session_state.get(
-    "agency_storage_runtime", str(memory_source or "Storage source unavailable")
+
+
+def _agency_storage_status(source: object) -> str:
+    source_text = str(source or "").strip()
+    lowered = source_text.lower()
+    if "supabase" in lowered:
+        return "Supabase Cloud"
+    if any(token in lowered for token in ("local", "json", "csv")) or lowered in {
+        "",
+        "empty",
+    }:
+        return "Local JSON/CSV Backup"
+    if "mysql" in lowered:
+        return "MySQL Cloud"
+    if "sheet" in lowered:
+        return "Google Sheets Cloud"
+    return source_text
+
+
+storage_status = _agency_storage_status(
+    st.session_state.get("agency_storage_runtime", memory_source)
 )
 status_slot = st.empty()
 status_slot.caption(f"⚙️ Engine: {engine_status}  ·  🗄️ Storage: {storage_status}")
@@ -2826,7 +2847,7 @@ with tab_factory:
                 )
                 status_slot.caption(
                     f"⚙️ Engine: {st.session_state.get('agency_engine_runtime', engine_status)}  ·  "
-                    f"🗄️ Storage: {st.session_state.get('agency_storage_runtime', memory_source)}"
+                    f"🗄️ Storage: {_agency_storage_status(st.session_state.get('agency_storage_runtime', memory_source))}"
                 )
             final_services = polished_services if llm_ok else services
 
@@ -3113,7 +3134,7 @@ with tab_upgrade:
                 )
                 status_slot.caption(
                     f"⚙️ Engine: {st.session_state.get('agency_engine_runtime', engine_status)}  ·  "
-                    f"🗄️ Storage: {st.session_state.get('agency_storage_runtime', memory_source)}"
+                    f"🗄️ Storage: {_agency_storage_status(st.session_state.get('agency_storage_runtime', memory_source))}"
                 )
             if not llm_ok:
                 st.session_state.pop("upgrade_result", None)

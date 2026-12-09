@@ -22,7 +22,9 @@ st.markdown(
     }
     @media (max-width: 768px) {
         .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100% !important; min-width: 0 !important; }
-        input, textarea, select { font-size: 16px !important; }
+        input:not([type="checkbox"]):not([type="radio"]), textarea, select { font-size: 16px !important; min-height: 44px !important; }
+        button, [role="tab"], .stLinkButton > a { min-width: 44px !important; min-height: 44px !important; }
+        .stCheckbox label, .stRadio label { min-height: 44px !important; }
         [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="column"] { width: 100% !important; flex: 1 1 100% !important; }
     }
     </style>''',
@@ -121,6 +123,7 @@ from global_booking import (
     render_global_confirmation_actions,
     send_owner_email_alert,
 )
+from pharmacy_cart import calculate_cart_total, format_currency
 from sales_upload import EmptySalesUploadError, parse_sales_upload
 
 CLIENT_ID = "kumasi_care_pharmacy_mart"
@@ -155,6 +158,8 @@ def _storage_status(source):
     if "supabase" in lowered:
         return "Supabase Cloud"
     if "json" in lowered or "csv" in lowered or "local" in lowered:
+        return "Local JSON/CSV Backup"
+    if lowered in {"empty", "no records"}:
         return "Local JSON/CSV Backup"
     return source_text or "Not yet determined"
 
@@ -732,18 +737,17 @@ with tab_public:
                     key="quick_order_cart_items",
                 )
                 if _picked:
-                    _total_ghs = sum(
-                        (_catalog_items[x] for x in _picked), Decimal("0")
-                    )
-                    st.success(f"**Estimated Total: GHS {_total_ghs:,.2f}**")
+                    _total_ghs = calculate_cart_total(_picked, _catalog_items)
+                    _formatted_total = format_currency(_total_ghs, "GHS")
+                    st.success(f"**Estimated Total: {_formatted_total}**")
                     _wa_num = re.sub(r"\D", "", BUSINESS_WHATSAPP)
                     _order_msg = (
                         f"Hello {BUSINESS_NAME}, I would like to place an order:\n"
                         + "\n".join(f"- {x}" for x in _picked)
-                        + f"\nEstimated Total: GHS {_total_ghs:,.2f}"
+                        + f"\nEstimated Total: {_formatted_total}"
                     )
                     _cart_wa_url = build_whatsapp_link(_wa_num, _order_msg)
-                    st.link_button(f"📲 Send Order to WhatsApp (GHS {_total_ghs:,.2f})", _cart_wa_url, width="stretch")
+                    st.link_button(f"📲 Send Order to WhatsApp ({_formatted_total})", _cart_wa_url, width="stretch")
 
         st.caption(f"Your details are used only to respond to this request. Contact {BUSINESS_NAME} to ask for them to be removed.")
         with st.form("booking_form", clear_on_submit=False):
@@ -882,18 +886,20 @@ with tab_analytics:
                     avg_val = df[y_col].mean()
                     grouped_series = df.groupby(x_col)[y_col].sum()
                     top_cat = str(grouped_series.idxmax()) if not grouped_series.empty else "N/A"
-                    currency_prefix = (
-                        "GHS "
+                    currency = (
+                        "GHS"
                         if "GHS" in str(y_col).upper()
-                        else "USD "
+                        else "USD"
                         if "USD" in str(y_col).upper()
                         else ""
                     )
                     k2.metric(
-                        f"💰 Total {y_col}", f"{currency_prefix}{total_val:,.2f}"
+                        f"💰 Total {y_col}",
+                        format_currency(Decimal(str(total_val)), currency),
                     )
                     k3.metric(
-                        f"📊 Average {y_col}", f"{currency_prefix}{avg_val:,.2f}"
+                        f"📊 Average {y_col}",
+                        format_currency(Decimal(str(avg_val)), currency),
                     )
                     k4.metric(f"🏆 Top {x_col}", top_cat[:24])
                     chart_df = df.groupby(x_col, as_index=False)[y_col].sum().set_index(x_col)
