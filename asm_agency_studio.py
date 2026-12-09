@@ -29,7 +29,7 @@ st.markdown(
     @media (max-width: 768px) {
         .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100vw !important; overflow-x: hidden !important; }
         input, textarea, select { font-size: 16px !important; }
-        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="column"] { width: 100% !important; flex: 1 1 100% !important; }
+        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="stColumn"] { width: 100% !important; flex: 1 1 100% !important; }
     }
     </style>''',
     unsafe_allow_html=True,
@@ -106,7 +106,7 @@ div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"])
 div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {
     margin-right: 1.5rem !important;
 }
-div[data-testid="column"] button[kind="secondary"] {
+div[data-testid="stColumn"] button[kind="secondary"] {
     border-radius: 999px !important;
     border: 1px solid rgba(20, 184, 166, 0.38) !important;
     background: rgba(13, 148, 136, 0.12) !important;
@@ -114,7 +114,7 @@ div[data-testid="column"] button[kind="secondary"] {
     font-weight: 500 !important;
     transition: all 0.18s ease !important;
 }
-div[data-testid="column"] button[kind="secondary"]:hover {
+div[data-testid="stColumn"] button[kind="secondary"]:hover {
     background: rgba(13, 148, 136, 0.28) !important;
     border-color: #2dd4bf !important;
     transform: translateY(-1px);
@@ -752,7 +752,7 @@ st.markdown(
     @media (max-width: 768px) {
         .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100vw !important; overflow-x: hidden !important; }
         input, textarea, select { font-size: 16px !important; }
-        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="column"] { width: 100% !important; flex: 1 1 100% !important; }
+        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="stColumn"] { width: 100% !important; flex: 1 1 100% !important; }
     }
     </style>''',
     unsafe_allow_html=True,
@@ -1059,7 +1059,7 @@ div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"])
 div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {
     margin-right: 1.5rem !important;
 }
-div[data-testid="column"] button[kind="secondary"] {
+div[data-testid="stColumn"] button[kind="secondary"] {
     border-radius: 999px !important;
     border: 1px solid rgba(20, 184, 166, 0.38) !important;
     background: rgba(13, 148, 136, 0.12) !important;
@@ -1067,7 +1067,7 @@ div[data-testid="column"] button[kind="secondary"] {
     font-weight: 500 !important;
     transition: all 0.18s ease !important;
 }
-div[data-testid="column"] button[kind="secondary"]:hover {
+div[data-testid="stColumn"] button[kind="secondary"]:hover {
     background: rgba(13, 148, 136, 0.28) !important;
     border-color: #2dd4bf !important;
     transform: translateY(-1px);
@@ -1718,7 +1718,7 @@ div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"])
 div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {
     margin-right: 1.5rem !important;
 }
-div[data-testid="column"] button[kind="secondary"] {
+div[data-testid="stColumn"] button[kind="secondary"] {
     border-radius: 999px !important;
     border: 1px solid rgba(20, 184, 166, 0.38) !important;
     background: rgba(13, 148, 136, 0.12) !important;
@@ -1726,7 +1726,7 @@ div[data-testid="column"] button[kind="secondary"] {
     font-weight: 500 !important;
     transition: all 0.18s ease !important;
 }
-div[data-testid="column"] button[kind="secondary"]:hover {
+div[data-testid="stColumn"] button[kind="secondary"]:hover {
     background: rgba(13, 148, 136, 0.28) !important;
     border-color: #2dd4bf !important;
     transform: translateY(-1px);
@@ -2134,7 +2134,7 @@ st.markdown(
     @media (max-width: 768px) {
         .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100vw !important; overflow-x: hidden !important; }
         input, textarea, select { font-size: 16px !important; }
-        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="column"] { width: 100% !important; flex: 1 1 100% !important; }
+        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="stColumn"] { width: 100% !important; flex: 1 1 100% !important; }
     }
     </style>''',
     unsafe_allow_html=True,
@@ -2338,7 +2338,7 @@ div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"])
 div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {
     margin-right: 1.5rem !important;
 }
-div[data-testid="column"] button[kind="secondary"] {
+div[data-testid="stColumn"] button[kind="secondary"] {
     border-radius: 999px !important;
     border: 1px solid rgba(20, 184, 166, 0.38) !important;
     background: rgba(13, 148, 136, 0.12) !important;
@@ -2346,7 +2346,7 @@ div[data-testid="column"] button[kind="secondary"] {
     font-weight: 500 !important;
     transition: all 0.18s ease !important;
 }
-div[data-testid="column"] button[kind="secondary"]:hover {
+div[data-testid="stColumn"] button[kind="secondary"]:hover {
     background: rgba(13, 148, 136, 0.28) !important;
     border-color: #2dd4bf !important;
     transform: translateY(-1px);

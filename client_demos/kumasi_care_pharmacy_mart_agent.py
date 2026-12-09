@@ -22,7 +22,7 @@ st.markdown(
     @media (max-width: 768px) {
         .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100vw !important; overflow-x: hidden !important; }
         input, textarea, select { font-size: 16px !important; }
-        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="column"] { width: 100% !important; flex: 1 1 100% !important; }
+        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="stColumn"] { width: 100% !important; flex: 1 1 100% !important; }
     }
     </style>''',
     unsafe_allow_html=True,
@@ -72,7 +72,7 @@ st.markdown(
         border-color: rgba(20, 184, 166, 0.45) !important;
         margin-left: 1.5rem !important;
     }
-    div[data-testid="column"] button[kind="secondary"] {
+    div[data-testid="stColumn"] button[kind="secondary"] {
         border-radius: 999px !important;
         border: 1px solid rgba(20, 184, 166, 0.38) !important;
         background: rgba(13, 148, 136, 0.12) !important;
