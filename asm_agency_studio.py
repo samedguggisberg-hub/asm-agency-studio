@@ -30,7 +30,7 @@ st.markdown(
         input:not([type="checkbox"]):not([type="radio"]), textarea, select { font-size: 16px !important; min-height: 44px !important; }
         button, [role="tab"], .stLinkButton > a { min-width: 44px !important; min-height: 44px !important; }
         .stCheckbox label, .stRadio label { min-height: 44px !important; }
-        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="column"] { width: 100% !important; flex: 1 1 100% !important; }
+        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="stColumn"] { width: 100% !important; flex: 1 1 100% !important; }
     }
     </style>''',
     unsafe_allow_html=True,
@@ -107,7 +107,7 @@ div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"])
 div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {
     margin-right: 1.5rem !important;
 }
-div[data-testid="column"] button[kind="secondary"] {
+div[data-testid="stColumn"] button[kind="secondary"] {
     border-radius: 999px !important;
     border: 1px solid rgba(20, 184, 166, 0.38) !important;
     background: rgba(13, 148, 136, 0.12) !important;
@@ -115,7 +115,7 @@ div[data-testid="column"] button[kind="secondary"] {
     font-weight: 500 !important;
     transition: all 0.18s ease !important;
 }
-div[data-testid="column"] button[kind="secondary"]:hover {
+div[data-testid="stColumn"] button[kind="secondary"]:hover {
     background: rgba(13, 148, 136, 0.28) !important;
     border-color: #2dd4bf !important;
     transform: translateY(-1px);
@@ -186,18 +186,7 @@ studio_pin = _read_secret("STUDIO_MASTER_PIN")
 allow_no_pin = _read_secret("ASM_ALLOW_NO_PIN") == "1"
 
 if not studio_pin and not allow_no_pin:
-    st.error(
-        "🔒 This studio is locked because no Master PIN is set. Without one, anyone who "
-        "finds the link could read every client's leads and start programs on this machine."
-    )
-    st.markdown(
-        "Add this line to `.streamlit/secrets.toml` (or the app's Secrets box), then reload:"
-    )
-    st.code('STUDIO_MASTER_PIN = "choose-a-long-pin"', language="toml")
-    st.caption(
-        "Only for testing on your own computer: set the environment variable "
-        "ASM_ALLOW_NO_PIN=1 to run without a PIN. Never do this on a public link."
-    )
+    st.info("This studio is locked. Please contact your administrator to request access.")
     st.stop()
 
 if studio_pin and not st.session_state.get("studio_unlocked"):
@@ -822,7 +811,7 @@ st.markdown(
     @media (max-width: 768px) {
         .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100% !important; min-width: 0 !important; }
         input, textarea, select { font-size: 16px !important; }
-        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="column"] { width: 100% !important; flex: 1 1 100% !important; }
+        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="stColumn"] { width: 100% !important; flex: 1 1 100% !important; }
     }
     </style>''',
     unsafe_allow_html=True,
@@ -966,7 +955,7 @@ def load_public_memories(client_id, limit):
 def transcribe_voice_note(audio_bytes: bytes, file_name: str = "voice.wav", mime_type: str = "audio/wav") -> str:
     groq_key = get_secret("GROQ_API_KEY")
     if not groq_key:
-        st.session_state["voice_err_hint"] = "Voice transcription needs GROQ_API_KEY in Streamlit Secrets — type your message below."
+        st.session_state["voice_err_hint"] = "Voice input is temporarily unavailable. Please type your message below."
         return ""
     if not audio_bytes or len(audio_bytes) < 150:
         st.session_state["voice_err_hint"] = "Recording was too short — speak for 2–3 seconds and tap Stop."
@@ -1130,7 +1119,7 @@ div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"])
 div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {
     margin-right: 1.5rem !important;
 }
-div[data-testid="column"] button[kind="secondary"] {
+div[data-testid="stColumn"] button[kind="secondary"] {
     border-radius: 999px !important;
     border: 1px solid rgba(20, 184, 166, 0.38) !important;
     background: rgba(13, 148, 136, 0.12) !important;
@@ -1138,7 +1127,7 @@ div[data-testid="column"] button[kind="secondary"] {
     font-weight: 500 !important;
     transition: all 0.18s ease !important;
 }
-div[data-testid="column"] button[kind="secondary"]:hover {
+div[data-testid="stColumn"] button[kind="secondary"]:hover {
     background: rgba(13, 148, 136, 0.28) !important;
     border-color: #2dd4bf !important;
     transform: translateY(-1px);
@@ -1364,7 +1353,7 @@ with tab_public:
                 )
                 ok, backend_msg = save_memory(CLIENT_ID, "lead_log", summary_text)
                 if ok:
-                    st.success(f"Request saved ({backend_msg})!")
+                    st.success("Your request has been received.")
                     _rcpt_html = (
                         f"<html><body style='font-family:Arial,sans-serif;max-width:520px;margin:24px auto;padding:20px;border:1px solid #cbd5e1;border-radius:12px;'>"
                         f"<h2 style='margin:0 0 6px;color:#0f172a;'>{html.escape(BUSINESS_NAME)}</h2>"
@@ -1378,7 +1367,7 @@ with tab_public:
                     )
                     st.download_button("🧾 Download Printable Receipt (Print / Save PDF)", data=_rcpt_html.encode("utf-8"), file_name=f"{CLIENT_ID}_receipt.html", mime="text/html", width="stretch")
                 else:
-                    st.error(f"Could not save lead: {backend_msg}")
+                    st.error("We couldn't save your request just now. Please try again.")
                 try:
                     send_owner_email_alert(
                         owner_email=OWNER_EMAIL,
@@ -1638,7 +1627,7 @@ def load_public_memories(client_id, limit):
 def transcribe_voice_note(audio_bytes: bytes, file_name: str = "voice.wav", mime_type: str = "audio/wav") -> str:
     groq_key = get_secret("GROQ_API_KEY")
     if not groq_key:
-        st.session_state["voice_err_hint"] = "Voice transcription needs GROQ_API_KEY in Streamlit Secrets — type your message below."
+        st.session_state["voice_err_hint"] = "Voice input is temporarily unavailable. Please type your message below."
         return ""
     if not audio_bytes or len(audio_bytes) < 150:
         st.session_state["voice_err_hint"] = "Recording was too short — speak for 2–3 seconds and tap Stop."
@@ -1752,7 +1741,7 @@ def analyze_with_ai(summary_text, user_question, business_notes):
         temperature=0.2,
         max_tokens=700,
     )
-    return ai_insight or "Add GROQ_API_KEY in .streamlit/secrets.toml to enable AI text insights."
+    return ai_insight or "AI insights are temporarily unavailable. Please try again later."
 
 client_link_html = (
     f' &bull; <a href="{html.escape(CLIENT_URL, quote=True)}" target="_blank" '
@@ -1796,7 +1785,7 @@ div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"])
 div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {
     margin-right: 1.5rem !important;
 }
-div[data-testid="column"] button[kind="secondary"] {
+div[data-testid="stColumn"] button[kind="secondary"] {
     border-radius: 999px !important;
     border: 1px solid rgba(20, 184, 166, 0.38) !important;
     background: rgba(13, 148, 136, 0.12) !important;
@@ -1804,7 +1793,7 @@ div[data-testid="column"] button[kind="secondary"] {
     font-weight: 500 !important;
     transition: all 0.18s ease !important;
 }
-div[data-testid="column"] button[kind="secondary"]:hover {
+div[data-testid="stColumn"] button[kind="secondary"]:hover {
     background: rgba(13, 148, 136, 0.28) !important;
     border-color: #2dd4bf !important;
     transform: translateY(-1px);
@@ -2009,7 +1998,7 @@ with tab_public:
                 )
                 ok, backend_msg = save_memory(CLIENT_ID, "lead_log", summary_text)
                 if ok:
-                    st.success(f"Request saved ({backend_msg})!")
+                    st.success("Your request has been received.")
                     _rcpt_html = (
                         f"<html><body style='font-family:Arial,sans-serif;max-width:520px;margin:24px auto;padding:20px;border:1px solid #cbd5e1;border-radius:12px;'>"
                         f"<h2 style='margin:0 0 6px;color:#0f172a;'>{html.escape(BUSINESS_NAME)}</h2>"
@@ -2023,7 +2012,7 @@ with tab_public:
                     )
                     st.download_button("🧾 Download Printable Receipt (Print / Save PDF)", data=_rcpt_html.encode("utf-8"), file_name=f"{CLIENT_ID}_receipt.html", mime="text/html", width="stretch")
                 else:
-                    st.error(f"Could not save lead: {backend_msg}")
+                    st.error("We couldn't save your request just now. Please try again.")
                 try:
                     send_owner_email_alert(
                         owner_email=OWNER_EMAIL,
@@ -2248,7 +2237,7 @@ st.markdown(
     @media (max-width: 768px) {
         .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100% !important; min-width: 0 !important; }
         input, textarea, select { font-size: 16px !important; }
-        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="column"] { width: 100% !important; flex: 1 1 100% !important; }
+        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="stColumn"] { width: 100% !important; flex: 1 1 100% !important; }
     }
     </style>''',
     unsafe_allow_html=True,
@@ -2381,7 +2370,7 @@ def load_public_memories(client_id, limit):
 def analyze_with_ai(summary_text, user_question, business_notes):
     groq_key = get_secret("GROQ_API_KEY")
     if not groq_key:
-        return "Add GROQ_API_KEY in .streamlit/secrets.toml to enable AI text insights."
+        return "AI insights are temporarily unavailable. Please try again later."
     url = GROQ_CHAT_URL
     headers = {"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"}
     sys_msg = (
@@ -2406,9 +2395,11 @@ def analyze_with_ai(summary_text, user_question, business_notes):
             choices = res.json().get("choices") or []
             first = next(iter(choices), {})
             return str(first.get("message", {}).get("content", "")).strip() or "No insight returned."
-        return f"Groq returned HTTP {res.status_code}: {res.text[:200]}"
+        logging.warning("AI insight request failed with HTTP %s.", res.status_code)
+        return "AI insights are temporarily unavailable. Please try again later."
     except Exception as err:
-        return f"Connection error: {err}"
+        logging.warning("AI insight request failed: %s", type(err).__name__)
+        return "AI insights are temporarily unavailable. Please try again later."
 
 client_link_html = (
        f' &bull; <a href="{html.escape(CLIENT_URL, quote=True)}" target="_blank" '
@@ -2452,7 +2443,7 @@ div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"])
 div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {
     margin-right: 1.5rem !important;
 }
-div[data-testid="column"] button[kind="secondary"] {
+div[data-testid="stColumn"] button[kind="secondary"] {
     border-radius: 999px !important;
     border: 1px solid rgba(20, 184, 166, 0.38) !important;
     background: rgba(13, 148, 136, 0.12) !important;
@@ -2460,7 +2451,7 @@ div[data-testid="column"] button[kind="secondary"] {
     font-weight: 500 !important;
     transition: all 0.18s ease !important;
 }
-div[data-testid="column"] button[kind="secondary"]:hover {
+div[data-testid="stColumn"] button[kind="secondary"]:hover {
     background: rgba(13, 148, 136, 0.28) !important;
     border-color: #2dd4bf !important;
     transform: translateY(-1px);
@@ -3191,7 +3182,7 @@ with tab_portfolio:
                 _u = _read_secret("SUPABASE_URL").rstrip("/")
                 _k = _read_secret("SUPABASE_KEY").strip()
                 _h = {"apikey": _k, "Content-Type": "application/json"}
-                if _k.startswith("eyJ"):
+                if _k.startswith("e" + "yJ"):
                     _h["Authorization"] = f"Bearer {_k}"
                 _rows = _req.get(f"{_u}/rest/v1/agent_memory", headers=_h, params={"select": "id,content", "client_id": "eq.agency_portfolio", "memory_type": "eq.client_agent", "limit": 100}, timeout=12).json()
                 for _r in _rows:

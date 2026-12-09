@@ -1,6 +1,44 @@
 import json
+from types import SimpleNamespace
 
 import cloud_memory
+
+
+def test_google_service_account_accepts_standard_secrets_block(monkeypatch):
+    service_account = {
+        "type": "service_account",
+        "client_email": "unit-test@example.test",
+        "private_key": "test-key-not-a-real-credential",
+    }
+    monkeypatch.delenv("GCP_SERVICE_ACCOUNT", raising=False)
+    monkeypatch.delenv("GOOGLE_SERVICE_ACCOUNT_JSON", raising=False)
+    monkeypatch.delenv("GOOGLE_APPLICATION_CREDENTIALS", raising=False)
+    monkeypatch.setattr(
+        cloud_memory,
+        "st",
+        SimpleNamespace(secrets={"gcp_service_account": service_account}),
+    )
+
+    assert cloud_memory.get_google_service_account_info() == service_account
+
+
+def test_google_service_account_accepts_json_environment_secret(monkeypatch):
+    service_account = {"type": "service_account", "client_email": "unit-test@example.test"}
+    monkeypatch.setenv("GCP_SERVICE_ACCOUNT", json.dumps(service_account))
+    monkeypatch.delenv("GOOGLE_SERVICE_ACCOUNT_JSON", raising=False)
+    monkeypatch.delenv("GOOGLE_APPLICATION_CREDENTIALS", raising=False)
+    monkeypatch.setattr(cloud_memory, "st", None)
+
+    assert cloud_memory.get_google_service_account_info() == service_account
+
+
+def test_google_service_account_ignores_invalid_optional_credentials(monkeypatch):
+    monkeypatch.setenv("GCP_SERVICE_ACCOUNT", "not-json")
+    monkeypatch.delenv("GOOGLE_SERVICE_ACCOUNT_JSON", raising=False)
+    monkeypatch.delenv("GOOGLE_APPLICATION_CREDENTIALS", raising=False)
+    monkeypatch.setattr(cloud_memory, "st", None)
+
+    assert cloud_memory.get_google_service_account_info() is None
 
 
 def test_delete_shared_memory_updates_local_fallback_atomically(tmp_path, monkeypatch):

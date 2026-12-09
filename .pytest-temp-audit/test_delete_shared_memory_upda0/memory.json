@@ -1,0 +1,10 @@
+[
+  {
+    "client_id": "sample_client",
+    "content": "keep this"
+  },
+  {
+    "client_id": "another_client",
+    "content": "remove this"
+  }
+]

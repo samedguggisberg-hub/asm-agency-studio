@@ -25,7 +25,7 @@ st.markdown(
         input:not([type="checkbox"]):not([type="radio"]), textarea, select { font-size: 16px !important; min-height: 44px !important; }
         button, [role="tab"], .stLinkButton > a { min-width: 44px !important; min-height: 44px !important; }
         .stCheckbox label, .stRadio label { min-height: 44px !important; }
-        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="column"] { width: 100% !important; flex: 1 1 100% !important; }
+        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="stColumn"] { width: 100% !important; flex: 1 1 100% !important; }
     }
     </style>''',
     unsafe_allow_html=True,
@@ -75,7 +75,7 @@ st.markdown(
         border-color: rgba(20, 184, 166, 0.45) !important;
         margin-left: 1.5rem !important;
     }
-    div[data-testid="column"] button[kind="secondary"] {
+    div[data-testid="stColumn"] button[kind="secondary"] {
         border-radius: 999px !important;
         border: 1px solid rgba(20, 184, 166, 0.38) !important;
         background: rgba(13, 148, 136, 0.12) !important;
@@ -165,19 +165,7 @@ def _storage_status(source):
 
 
 def render_runtime_status():
-    engine = st.session_state.get(
-        "pharmacy_engine_runtime",
-        "Groq Cloud (awaiting request)"
-        if get_secret("GROQ_API_KEY")
-        else "Deterministic multilingual fallback (awaiting request)",
-    )
-    storage = st.session_state.get(
-        "pharmacy_storage_runtime",
-        "Supabase Cloud (awaiting read)"
-        if get_secret("SUPABASE_URL") and get_secret("SUPABASE_KEY")
-        else "Local JSON/CSV Backup",
-    )
-    status_slot.caption(f"⚙️ Engine: {engine}  ·  🗄️ Storage: {storage}")
+    status_slot.caption("● ASM DigPro AI Assistant • Ready")
 
 
 status_slot = st.empty()
@@ -293,7 +281,8 @@ def save_memory(client_id, memory_type, content):
     try:
         result = save_shared_memory(client_id, memory_type, content)
     except Exception as error:
-        return False, f"Could not save ({type(error).__name__})."
+        logging.warning("Could not save pharmacy request: %s", error)
+        return False, "The request could not be saved."
     if isinstance(result, tuple) and len(result) == 2:
         saved, source = bool(result[0]), str(result[1])
     else:
@@ -324,7 +313,7 @@ def load_public_memories(client_id, limit):
 def transcribe_voice_note(audio_bytes: bytes, file_name: str = "voice.wav", mime_type: str = "audio/wav") -> str:
     groq_key = get_secret("GROQ_API_KEY")
     if not groq_key:
-        st.session_state["voice_err_hint"] = "Voice transcription needs GROQ_API_KEY in Streamlit Secrets — type your message below."
+        st.session_state["voice_err_hint"] = "Voice input is temporarily unavailable. Please type your message below."
         return ""
     if not audio_bytes or len(audio_bytes) < 150:
         st.session_state["voice_err_hint"] = "Recording was too short — speak for 2–3 seconds and tap Stop."
@@ -442,10 +431,10 @@ def analyze_with_ai(summary_text, user_question, business_notes):
     )
     if not ai_insight:
         st.session_state["pharmacy_engine_runtime"] = (
-            "Groq Cloud unavailable (AI insights require a configured API key)"
+            "AI insights unavailable"
         )
         render_runtime_status()
-        return "Add GROQ_API_KEY in .streamlit/secrets.toml to enable AI text insights."
+        return "AI insights are temporarily unavailable. Please try again later."
     return ai_insight
 
 client_link_html = (
@@ -779,7 +768,7 @@ with tab_public:
                 )
                 ok, backend_msg = save_memory(CLIENT_ID, "lead_log", summary_text)
                 if ok:
-                    st.success(f"Request saved ({backend_msg})!")
+                    st.success("Your request has been received.")
                     _rcpt_html = (
                         f"<html><body style='font-family:Arial,sans-serif;max-width:520px;margin:24px auto;padding:20px;border:1px solid #cbd5e1;border-radius:12px;'>"
                         f"<h2 style='margin:0 0 6px;color:#0f172a;'>{html.escape(BUSINESS_NAME)}</h2>"
@@ -793,7 +782,8 @@ with tab_public:
                     )
                     st.download_button("🧾 Download Printable Receipt (Print / Save PDF)", data=_rcpt_html.encode("utf-8"), file_name=f"{CLIENT_ID}_receipt.html", mime="text/html", width="stretch")
                 else:
-                    st.error(f"Could not save lead: {backend_msg}")
+                    logging.warning("Could not persist pharmacy request: %s", backend_msg)
+                    st.error("We couldn't save your request just now. Please try WhatsApp or try again later.")
                 try:
                     send_owner_email_alert(
                         owner_email=OWNER_EMAIL,
@@ -863,7 +853,8 @@ with tab_analytics:
                 ImportError,
                 zipfile.BadZipFile,
             ) as read_err:
-                st.error(f"Could not read the uploaded report: {read_err}")
+                logging.warning("Could not read pharmacy report: %s", read_err)
+                st.error("We couldn't read that report. Check that it is a valid CSV or Excel file and try again.")
                 df = pd.DataFrame()
                 read_failed = True
             if df.empty and len(df.columns) and not read_failed:
@@ -960,10 +951,23 @@ with tab_analytics:
 with tab_owner:
     st.subheader(f"📋 {BUSINESS_NAME} — Receptionist & Owner Portal")
     if not get_secret(f"{CLIENT_ID.upper()}_PIN"):
-        st.warning("Owner portal is locked. Configure the client PIN in deployment secrets.")
+        st.info("Owner access is not available. Please contact the business administrator.")
     st.text_input("Enter Staff / Owner PIN:", type="password", key="owner_portal_pin")
     if owner_pin_entered:
         if owner_ok:
+            with st.expander("Owner diagnostics"):
+                st.caption(
+                    "AI provider: "
+                    + st.session_state.get(
+                        "pharmacy_engine_runtime", "No request has used AI yet."
+                    )
+                )
+                st.caption(
+                    "Record storage: "
+                    + st.session_state.get(
+                        "pharmacy_storage_runtime", "No request has been saved yet."
+                    )
+                )
             leads, source = load_shared_memory(client_id=CLIENT_ID, memory_type="lead_log", limit=100)
             m1, m2 = st.columns(2)
             m1.metric("📅 Total Bookings", len(leads))
