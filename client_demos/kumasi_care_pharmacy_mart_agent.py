@@ -2,10 +2,12 @@ import datetime
 import hashlib
 import hmac
 import html
+import logging
 import os
 import re
 import time
-from urllib.parse import quote, urlunsplit
+import zipfile
+from decimal import Decimal
 import pandas as pd
 import requests
 import streamlit as st
@@ -16,13 +18,12 @@ st.markdown(
     '''<style>
     :root, html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
         color-scheme: dark !important;
-        forced-color-adjust: none !important;
         -webkit-text-size-adjust: 100%;
     }
     @media (max-width: 768px) {
-        .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100vw !important; overflow-x: hidden !important; }
+        .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100% !important; min-width: 0 !important; }
         input, textarea, select { font-size: 16px !important; }
-        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="stColumn"] { width: 100% !important; flex: 1 1 100% !important; }
+        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="column"] { width: 100% !important; flex: 1 1 100% !important; }
     }
     </style>''',
     unsafe_allow_html=True,
@@ -72,7 +73,7 @@ st.markdown(
         border-color: rgba(20, 184, 166, 0.45) !important;
         margin-left: 1.5rem !important;
     }
-    div[data-testid="stColumn"] button[kind="secondary"] {
+    div[data-testid="column"] button[kind="secondary"] {
         border-radius: 999px !important;
         border: 1px solid rgba(20, 184, 166, 0.38) !important;
         background: rgba(13, 148, 136, 0.12) !important;
@@ -92,6 +93,14 @@ section[data-testid="stMain"] .block-container {
     padding-right: 2rem !important;
     margin: 0 auto !important;
 }
+@media (max-width: 768px) {
+    section[data-testid="stMain"] .block-container {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 1rem 0.75rem 2rem !important;
+    }
+}
 
 </style>
     """,
@@ -107,10 +116,12 @@ except ImportError:  # an older cloud_memory.py without the check
         return False
 
 from global_booking import (
+    build_whatsapp_link,
     normalize_international_phone,
     render_global_confirmation_actions,
     send_owner_email_alert,
 )
+from sales_upload import EmptySalesUploadError, parse_sales_upload
 
 CLIENT_ID = "kumasi_care_pharmacy_mart"
 BUSINESS_NAME = "Kumasi Care Pharmacy & Mart"
@@ -136,15 +147,36 @@ def get_secret(name, default=""):
 
 
 OWNER_EMAIL = get_secret(f"{CLIENT_ID.upper()}_OWNER_EMAIL")
-engine_status = (
-    "Groq Cloud" if get_secret("GROQ_API_KEY") else "Local Ollama / Deterministic Fallback"
-)
-storage_status = (
-    "Supabase Cloud"
-    if get_secret("SUPABASE_URL") and get_secret("SUPABASE_KEY")
-    else "Local JSON/CSV Backup"
-)
-st.caption(f"⚙️ Engine: {engine_status}  ·  🗄️ Storage: {storage_status}")
+
+
+def _storage_status(source):
+    source_text = str(source or "").strip()
+    lowered = source_text.lower()
+    if "supabase" in lowered:
+        return "Supabase Cloud"
+    if "json" in lowered or "csv" in lowered or "local" in lowered:
+        return "Local JSON/CSV Backup"
+    return source_text or "Not yet determined"
+
+
+def render_runtime_status():
+    engine = st.session_state.get(
+        "pharmacy_engine_runtime",
+        "Groq Cloud (awaiting request)"
+        if get_secret("GROQ_API_KEY")
+        else "Deterministic multilingual fallback (awaiting request)",
+    )
+    storage = st.session_state.get(
+        "pharmacy_storage_runtime",
+        "Supabase Cloud (awaiting read)"
+        if get_secret("SUPABASE_URL") and get_secret("SUPABASE_KEY")
+        else "Local JSON/CSV Backup",
+    )
+    status_slot.caption(f"⚙️ Engine: {engine}  ·  🗄️ Storage: {storage}")
+
+
+status_slot = st.empty()
+render_runtime_status()
 
 
 def call_groq_chat(system_prompt, messages, temperature=0.35, max_tokens=700):
@@ -167,13 +199,22 @@ def call_groq_chat(system_prompt, messages, temperature=0.35, max_tokens=700):
                 timeout=30,
             )
             if res.status_code == 200:
-                choices = res.json().get("choices") or []
+                choices = (res.json() or {}).get("choices") or []
                 first = next(iter(choices), {})
                 text = str(first.get("message", {}).get("content", "")).strip()
                 if text:
+                    st.session_state["pharmacy_engine_runtime"] = "Groq Cloud"
+                    render_runtime_status()
                     return text
-        except Exception:
-            continue
+            logging.warning(
+                "Groq chat request returned HTTP %s for configured model %s.",
+                res.status_code,
+                m_name,
+            )
+        except requests.RequestException as error:
+            logging.warning("Groq chat request failed: %s", error)
+        except (ValueError, AttributeError, TypeError) as error:
+            logging.warning("Groq returned invalid chat data: %s", error)
     return None
 
 
@@ -249,13 +290,20 @@ def save_memory(client_id, memory_type, content):
     except Exception as error:
         return False, f"Could not save ({type(error).__name__})."
     if isinstance(result, tuple) and len(result) == 2:
-        return bool(result[0]), str(result[1])
-    return bool(result), str(result)
+        saved, source = bool(result[0]), str(result[1])
+    else:
+        saved, source = bool(result), str(result)
+    if saved:
+        st.session_state["pharmacy_storage_runtime"] = _storage_status(source)
+        load_public_memories.clear()
+        render_runtime_status()
+    return saved, source
 
 
 PUBLIC_MEMORY_TYPE = "faq_or_price_update"
 
 
+@st.cache_data(ttl=30, show_spinner=False)
 def load_public_memories(client_id, limit):
     # Only owner-approved FAQ and price notes reach the AI and the public page.
     # Bookings (lead_log) and spreadsheet insights (analyst_log) are never loaded here.
@@ -367,6 +415,8 @@ def ask_concierge(messages, live_updates):
     ai_reply = call_groq_chat(system_prompt, messages, temperature=0.4, max_tokens=600)
     if ai_reply:
         return ai_reply
+    st.session_state["pharmacy_engine_runtime"] = "Deterministic multilingual fallback"
+    render_runtime_status()
     from multilingual_fallback import multilingual_fallback
     return multilingual_fallback(BUSINESS_NAME, SERVICES_INFO, messages, live_updates)
 
@@ -385,7 +435,13 @@ def analyze_with_ai(summary_text, user_question, business_notes):
         temperature=0.2,
         max_tokens=700,
     )
-    return ai_insight or "Add GROQ_API_KEY in .streamlit/secrets.toml to enable AI text insights."
+    if not ai_insight:
+        st.session_state["pharmacy_engine_runtime"] = (
+            "Groq Cloud unavailable (AI insights require a configured API key)"
+        )
+        render_runtime_status()
+        return "Add GROQ_API_KEY in .streamlit/secrets.toml to enable AI text insights."
+    return ai_insight
 
 client_link_html = (
     f' &bull; <a href="{html.escape(CLIENT_URL, quote=True)}" target="_blank" '
@@ -425,6 +481,8 @@ if owner_pin_entered:
         record_login_failure(owner_pin_entered)
 
 live_memories, mem_source = load_public_memories(CLIENT_ID, 15)
+st.session_state["pharmacy_storage_runtime"] = _storage_status(mem_source)
+render_runtime_status()
 notes_block = "\n".join(f"- {n}" for n in live_memories) if live_memories else "- None"
 
 tab_public, tab_analytics, tab_owner = st.tabs(
@@ -440,7 +498,7 @@ with tab_public:
     with col_chat:
         h_title, h_clear = st.columns([3, 1])
         h_title.subheader("💬 Ask Our Virtual Concierge")
-        if h_clear.button("🗑️ Clear", key="clear_chat_btn", use_container_width=True):
+        if h_clear.button("🗑️ Clear", key="clear_chat_btn", width="stretch"):
             st.session_state["chat_history"] = [
                 {"role": "assistant", "content": f"Welcome to {BUSINESS_NAME}! How can I help you today?"}
             ]
@@ -451,11 +509,11 @@ with tab_public:
 
         q1, q2, q3 = st.columns(3)
         quick_prompt = None
-        if q1.button("💰 Services & Prices", use_container_width=True):
+        if q1.button("💰 Services & Prices", width="stretch"):
             quick_prompt = "What services do you offer and what are your prices?"
-        if q2.button("🕒 Hours & Location", use_container_width=True):
+        if q2.button("🕒 Hours & Location", width="stretch"):
             quick_prompt = "What are your opening hours and exact location?"
-        if q3.button("🛵 Pickup & Delivery", use_container_width=True):
+        if q3.button("🛵 Pickup & Delivery", width="stretch"):
             quick_prompt = "How do I place an order for pickup or delivery?"
 
         st.session_state.setdefault(
@@ -635,8 +693,10 @@ with tab_public:
         _last_a = next((m["content"] for m in reversed(st.session_state.get("chat_history", [])) if m.get("role") == "assistant"), "")
         _wa_d = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
         if _last_a and _wa_d and len(st.session_state.get("chat_history", [])) > 1:
-            _q_wa = urlunsplit(("https", "wa.me", "/" + _wa_d, "text=" + quote(f"Hi {BUSINESS_NAME}, following up on: {_last_a[:220]}"), ""))
-            st.link_button("📲 Continue This Inquiry on WhatsApp", _q_wa, use_container_width=True)
+            _q_wa = build_whatsapp_link(
+                _wa_d, f"Hi {BUSINESS_NAME}, following up on: {_last_a[:220]}"
+            )
+            st.link_button("📲 Continue This Inquiry on WhatsApp", _q_wa, width="stretch")
 
         with st.expander("📎 Attachments", expanded=False):
             st.info(
@@ -646,10 +706,11 @@ with tab_public:
 
         wa_clean = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
         if wa_clean:
-            direct_wa = urlunsplit(
-                ("https", "wa.me", "/" + wa_clean, "text=" + quote(f"Hello {BUSINESS_NAME}, I have a question from your website."), "")
+            direct_wa = build_whatsapp_link(
+                wa_clean,
+                f"Hello {BUSINESS_NAME}, I have a question from your website.",
             )
-            st.link_button("📲 Prefer WhatsApp? Chat With Us Directly", direct_wa, use_container_width=True)
+            st.link_button("📲 Prefer WhatsApp? Chat With Us Directly", direct_wa, width="stretch")
 
     with col_form:
         st.subheader(f"📅 {CONVERSION_GOAL}")
@@ -661,7 +722,7 @@ with tab_public:
                 _m_price = re.search(r"^[-•*]\s*(.+?)\s*[—:-]\s*(?:From\s*)?(?:GHS|₵)\s*(\d+(?:\.\d+)?)", _raw_ln.strip(), flags=re.I)
                 if _m_price:
                     _label = f"{_m_price.group(1).strip()} (GHS {_m_price.group(2)})"
-                    _catalog_items[_label] = float(_m_price.group(2))
+                    _catalog_items[_label] = Decimal(_m_price.group(2))
             if _catalog_items and re.sub(r"\D", "", BUSINESS_WHATSAPP or ""):
                 st.divider()
                 st.markdown("**🛒 Quick Order Cart & Instant WhatsApp Checkout**")
@@ -671,7 +732,9 @@ with tab_public:
                     key="quick_order_cart_items",
                 )
                 if _picked:
-                    _total_ghs = sum(_catalog_items[x] for x in _picked)
+                    _total_ghs = sum(
+                        (_catalog_items[x] for x in _picked), Decimal("0")
+                    )
                     st.success(f"**Estimated Total: GHS {_total_ghs:,.2f}**")
                     _wa_num = re.sub(r"\D", "", BUSINESS_WHATSAPP)
                     _order_msg = (
@@ -679,8 +742,8 @@ with tab_public:
                         + "\n".join(f"- {x}" for x in _picked)
                         + f"\nEstimated Total: GHS {_total_ghs:,.2f}"
                     )
-                    _cart_wa_url = urlunsplit(("https", "wa.me", "/" + _wa_num, "text=" + quote(_order_msg), ""))
-                    st.link_button(f"📲 Send Order to WhatsApp (GHS {_total_ghs:,.2f})", _cart_wa_url, use_container_width=True)
+                    _cart_wa_url = build_whatsapp_link(_wa_num, _order_msg)
+                    st.link_button(f"📲 Send Order to WhatsApp (GHS {_total_ghs:,.2f})", _cart_wa_url, width="stretch")
 
         st.caption(f"Your details are used only to respond to this request. Contact {BUSINESS_NAME} to ask for them to be removed.")
         with st.form("booking_form", clear_on_submit=False):
@@ -690,7 +753,7 @@ with tab_public:
             pref_time = st.time_input("Preferred Pickup / Delivery Time", value=datetime.time(10, 0))
             details = st.text_area("Order Items & Pickup or Delivery Address", height=90, max_chars=500)
             consent = st.checkbox(f"I agree that {BUSINESS_NAME} may store my name and phone number to respond to this request.", key="booking_consent")
-            submitted = st.form_submit_button("✅ Confirm & Continue", use_container_width=True)
+            submitted = st.form_submit_button("✅ Confirm & Continue", width="stretch")
 
         if submitted:
             phone_digits = re.sub(r"\D", "", cust_phone)
@@ -724,7 +787,7 @@ with tab_public:
                         f"<p style='font-size:12px;color:#64748b;'>Generated automatically by ASM DigPro AI Concierge. Open in any browser and press Ctrl+P to save as PDF.</p>"
                         f"</body></html>"
                     )
-                    st.download_button("🧾 Download Printable Receipt (Print / Save PDF)", data=_rcpt_html.encode("utf-8"), file_name=f"{CLIENT_ID}_receipt.html", mime="text/html", use_container_width=True)
+                    st.download_button("🧾 Download Printable Receipt (Print / Save PDF)", data=_rcpt_html.encode("utf-8"), file_name=f"{CLIENT_ID}_receipt.html", mime="text/html", width="stretch")
                 else:
                     st.error(f"Could not save lead: {backend_msg}")
                 try:
@@ -767,14 +830,42 @@ with tab_analytics:
                 "2026-11-05,Ahodwo,Vitamin C Pack,52,1560\n"
             )
             st.write("")
-            st.download_button("📥 Download Sample Sales CSV", data=sample_csv.encode("utf-8"), file_name="sample_business_sales.csv", mime="text/csv", use_container_width=True)
+            st.download_button("📥 Download Sample Sales CSV", data=sample_csv.encode("utf-8"), file_name="sample_business_sales.csv", mime="text/csv", width="stretch")
 
         if uploaded:
+            raw_upload = uploaded.getvalue()
+            upload_fingerprint = hashlib.sha256(
+                uploaded.name.encode("utf-8") + b"\0" + raw_upload
+            ).hexdigest()
+            cached_upload = st.session_state.get("pharmacy_sales_upload")
+            read_failed = False
             try:
-                df = pd.read_csv(uploaded) if uploaded.name.lower().endswith(".csv") else pd.read_excel(uploaded)
-            except Exception as read_err:
-                st.error(f"Could not read file: {read_err}")
+                if (
+                    isinstance(cached_upload, dict)
+                    and cached_upload.get("fingerprint") == upload_fingerprint
+                ):
+                    df = cached_upload["dataframe"].copy()
+                else:
+                    with st.spinner("Reading the uploaded report..."):
+                        df = parse_sales_upload(uploaded.name, raw_upload)
+                    st.session_state["pharmacy_sales_upload"] = {
+                        "fingerprint": upload_fingerprint,
+                        "dataframe": df,
+                    }
+            except (
+                EmptySalesUploadError,
+                ValueError,
+                OSError,
+                ImportError,
+                zipfile.BadZipFile,
+            ) as read_err:
+                st.error(f"Could not read the uploaded report: {read_err}")
                 df = pd.DataFrame()
+                read_failed = True
+            if df.empty and len(df.columns) and not read_failed:
+                st.info("The spreadsheet has headers but no data rows to analyze.")
+            elif df.empty and not read_failed:
+                st.info("Upload a non-empty CSV or Excel report to start the analysis.")
 
             if not df.empty:
                 all_cols = df.columns.tolist()
@@ -791,30 +882,41 @@ with tab_analytics:
                     avg_val = df[y_col].mean()
                     grouped_series = df.groupby(x_col)[y_col].sum()
                     top_cat = str(grouped_series.idxmax()) if not grouped_series.empty else "N/A"
-                    k2.metric(f"💰 Total {y_col}", f"{total_val:,.2f}")
-                    k3.metric(f"📊 Average {y_col}", f"{avg_val:,.2f}")
+                    currency_prefix = (
+                        "GHS "
+                        if "GHS" in str(y_col).upper()
+                        else "USD "
+                        if "USD" in str(y_col).upper()
+                        else ""
+                    )
+                    k2.metric(
+                        f"💰 Total {y_col}", f"{currency_prefix}{total_val:,.2f}"
+                    )
+                    k3.metric(
+                        f"📊 Average {y_col}", f"{currency_prefix}{avg_val:,.2f}"
+                    )
                     k4.metric(f"🏆 Top {x_col}", top_cat[:24])
                     chart_df = df.groupby(x_col, as_index=False)[y_col].sum().set_index(x_col)
                     if chart_type == "Bar Chart":
-                        st.bar_chart(chart_df, use_container_width=True)
+                        st.bar_chart(chart_df, width="stretch")
                     elif chart_type == "Line Chart":
-                        st.line_chart(chart_df, use_container_width=True)
+                        st.line_chart(chart_df, width="stretch")
                     else:
-                        st.area_chart(chart_df, use_container_width=True)
+                        st.area_chart(chart_df, width="stretch")
                 else:
                     k2.metric("🔢 Columns", len(all_cols))
                     k3.metric("🏷️ Unique Categories", df[x_col].nunique())
                     k4.metric("📁 File", uploaded.name[:20])
-                    st.bar_chart(df[x_col].value_counts().rename_axis(x_col).to_frame("Count"), use_container_width=True)
+                    st.bar_chart(df[x_col].value_counts().rename_axis(x_col).to_frame("Count"), width="stretch")
 
                 st.markdown("#### 🤖 Ask AI Executive Analyst")
                 q_cols = st.columns(3)
                 preset_q = None
-                if q_cols[0].button("🔍 Key Trends & Summary", use_container_width=True):
+                if q_cols[0].button("🔍 Key Trends & Summary", width="stretch"):
                     preset_q = "Summarize the top 3 key trends, highest performers, and lowest performers in this dataset."
-                if q_cols[1].button("💡 Revenue / Growth Ideas", use_container_width=True):
+                if q_cols[1].button("💡 Revenue / Growth Ideas", width="stretch"):
                     preset_q = "Based on these numbers, what 3 practical actions can improve performance?"
-                if q_cols[2].button("⚠️ Spot Anomalies", use_container_width=True):
+                if q_cols[2].button("⚠️ Spot Anomalies", width="stretch"):
                     preset_q = "Are there any unusual spikes, drops, or missing values I should investigate?"
 
                 custom_q = st.text_input("Or ask a custom question about your spreadsheet:")
@@ -836,13 +938,17 @@ with tab_analytics:
                         st.markdown(insight)
                     wa_digits = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
                     if wa_digits:
-                        wa_summary_url = urlunsplit(("https", "wa.me", "/" + wa_digits, "text=" + quote(f"📊 {BUSINESS_NAME} AI Report:\n{insight[:700]}"), ""))
+                        wa_summary_url = build_whatsapp_link(
+                            wa_digits,
+                            f"📊 {BUSINESS_NAME} AI Report:\n{insight[:700]}",
+                        )
                         st.link_button("📲 Share Executive Summary on WhatsApp", wa_summary_url)
                     save_memory(CLIENT_ID, "analyst_log", f"File: {uploaded.name} | Q: {active_q[:120]} -> {insight[:240]}")
 
                 with st.expander("📋 Preview Raw Spreadsheet Rows", expanded=False):
-                    st.dataframe(df, use_container_width=True)
+                    st.dataframe(df, width="stretch")
         else:
+            st.session_state.pop("pharmacy_sales_upload", None)
             st.info("Upload a CSV or Excel file above to view live KPIs, charts, and AI executive insights.")
 
 with tab_owner:
@@ -868,9 +974,11 @@ with tab_owner:
                             st.write(text_entry)
                         with c_act:
                             if cust_digits:
-                                reply_msg = quote(f"Hello! This is {BUSINESS_NAME} confirming your request ({text_entry}).")
-                                reply_url = urlunsplit(("https", "wa.me", "/" + cust_digits, "text=" + reply_msg, ""))
-                                st.link_button("💬 Reply on WhatsApp", reply_url, use_container_width=True)
+                                reply_url = build_whatsapp_link(
+                                    cust_digits,
+                                    f"Hello! This is {BUSINESS_NAME} confirming your request ({text_entry}).",
+                                )
+                                st.link_button("💬 Reply on WhatsApp", reply_url, width="stretch")
                 safe_rows = []
                 for i, x in enumerate(leads, start=1):
                     cell = str(x).replace('"', "'")

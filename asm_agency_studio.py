@@ -23,13 +23,12 @@ st.markdown(
     '''<style>
     :root, html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
         color-scheme: dark !important;
-        forced-color-adjust: none !important;
         -webkit-text-size-adjust: 100%;
     }
     @media (max-width: 768px) {
-        .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100vw !important; overflow-x: hidden !important; }
+        .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100% !important; min-width: 0 !important; }
         input, textarea, select { font-size: 16px !important; }
-        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="stColumn"] { width: 100% !important; flex: 1 1 100% !important; }
+        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="column"] { width: 100% !important; flex: 1 1 100% !important; }
     }
     </style>''',
     unsafe_allow_html=True,
@@ -74,7 +73,7 @@ st.markdown(
         color: #64748b;
     }
     .asm-footer a {
-        color: #0284c7;
+        color: #5eead4;
         text-decoration: none;
         font-weight: 600;
         margin: 0 8px;
@@ -106,7 +105,7 @@ div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"])
 div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {
     margin-right: 1.5rem !important;
 }
-div[data-testid="stColumn"] button[kind="secondary"] {
+div[data-testid="column"] button[kind="secondary"] {
     border-radius: 999px !important;
     border: 1px solid rgba(20, 184, 166, 0.38) !important;
     background: rgba(13, 148, 136, 0.12) !important;
@@ -114,7 +113,7 @@ div[data-testid="stColumn"] button[kind="secondary"] {
     font-weight: 500 !important;
     transition: all 0.18s ease !important;
 }
-div[data-testid="stColumn"] button[kind="secondary"]:hover {
+div[data-testid="column"] button[kind="secondary"]:hover {
     background: rgba(13, 148, 136, 0.28) !important;
     border-color: #2dd4bf !important;
     transform: translateY(-1px);
@@ -271,6 +270,28 @@ def get_groq_key(typed_key):
     return key or os.environ.get("GROQ_API_KEY", "").strip()
 
 
+@st.cache_data(ttl=900, show_spinner=False)
+def get_groq_chat_models(api_key):
+    response = requests.get(
+        GROQ_MODELS_URL,
+        headers={"Authorization": f"Bearer {api_key}"},
+        timeout=15,
+    )
+    if response.status_code != 200:
+        raise RuntimeError(f"Groq model list returned HTTP {response.status_code}.")
+    payload = response.json()
+    return [
+        str(item.get("id", "")).strip()
+        for item in (payload.get("data", []) or [])
+        if isinstance(item, dict)
+        and str(item.get("id", "")).strip()
+        and not any(
+            skip in str(item.get("id", "")).lower()
+            for skip in ("whisper", "guard", "tts", "embed")
+        )
+    ]
+
+
 def run_llm(
     prompt,
     system_prompt="You are a practical AI agency architect.",
@@ -279,9 +300,23 @@ def run_llm(
     api_key="",
 ):
     """Returns (success, text). When success is False the text is a short error message."""
+    engine_label = (
+        "Groq Cloud"
+        if provider == "Groq (Cloud)"
+        else "Local Ollama"
+        if provider == "Ollama (Offline)"
+        else provider
+    )
+
+    def finish(success, text):
+        st.session_state["agency_engine_runtime"] = (
+            engine_label if success else f"{engine_label} (request failed)"
+        )
+        return success, text
+
     model = (model or "").strip()
     if not model:
-        return False, "Enter a model name in the sidebar."
+        return finish(False, "Enter a model name in the sidebar.")
     messages = [
         {"role": "system", "content": system_prompt},
         {"role": "user", "content": prompt},
@@ -295,55 +330,52 @@ def run_llm(
                 timeout=180,
             )
         except requests.exceptions.ConnectionError:
-            return False, (
+            return finish(False, (
                 "Could not reach Ollama at localhost:11434. Open Ollama and make sure "
                 "it is running. (Ollama cannot be reached from Streamlit Cloud.)"
-            )
+            ))
         except requests.exceptions.RequestException as error:
-            return False, f"Ollama request failed: {error}"
+            return finish(False, f"Ollama request failed: {error}")
         if res.status_code != 200:
-            return False, (
+            return finish(False, (
                 f"Ollama returned HTTP {res.status_code}. "
                 f"Check that the model '{model}' is installed."
-            )
+            ))
         try:
             text = str(res.json().get("message", {}).get("content", "")).strip()
         except (ValueError, AttributeError):
             text = ""
-        return (True, text) if text else (False, "Ollama returned an empty answer.")
+        return finish(bool(text), text or "Ollama returned an empty answer.")
 
     if provider == "Groq (Cloud)":
         key = get_groq_key(api_key)
         if not key:
-            return False, "Enter your GROQ_API_KEY in the sidebar or in secrets.toml."
+            return finish(
+                False, "Enter your GROQ_API_KEY in the sidebar or in secrets.toml."
+            )
 
         headers = {
             "Authorization": f"Bearer {key}",
             "Content-Type": "application/json",
         }
         chat_endpoint = GROQ_CHAT_URL
-        models_endpoint = GROQ_MODELS_URL
-
         candidates = [model] if (model and model != "auto") else []
         try:
-            models_res = requests.get(models_endpoint, headers=headers, timeout=15)
-            if models_res.status_code == 200:
-                for item in models_res.json().get("data", []) or []:
-                    m_id = str(item.get("id", "")).strip()
-                    if (
-                        m_id
-                        and not any(
-                            skip in m_id.lower()
-                            for skip in ("whisper", "guard", "tts", "embed")
-                        )
-                        and m_id not in candidates
-                    ):
-                        candidates.append(m_id)
-        except requests.exceptions.RequestException as err:
-            return False, f"Could not reach Groq models list: {err}"
+            for model_id in get_groq_chat_models(key):
+                if model_id not in candidates:
+                    candidates.append(model_id)
+        except (
+            requests.exceptions.RequestException,
+            RuntimeError,
+            ValueError,
+            AttributeError,
+            TypeError,
+        ) as err:
+            if not candidates:
+                return finish(False, f"Could not load Groq models: {err}")
 
         if not candidates:
-            return (
+            return finish(
                 False,
                 "No active chat models were returned by Groq for your API key.",
             )
@@ -377,7 +409,7 @@ def run_llm(
                 except (ValueError, AttributeError):
                     text = ""
                 if text:
-                    return True, text
+                    return finish(True, text)
                 last_err = f"Groq returned an empty message for {m_name}."
             else:
                 detail = ""
@@ -388,9 +420,9 @@ def run_llm(
                 last_err = (
                     f"Groq returned HTTP {res.status_code} ({m_name}). {detail}".strip()
                 )
-        return False, last_err
+        return finish(False, last_err)
 
-    return False, "Unsupported provider."
+    return finish(False, "Unsupported provider.")
 
 
 def extract_code(raw_text):
@@ -536,8 +568,8 @@ def safe_save(**kwargs):
 
 
 REQUIREMENTS_TEXT = (
-    "# Lower bounds only. After the app works on the host, run `pip freeze` there and pin exact versions.\n"
-    "streamlit>=1.36\nrequests>=2.31\npandas>=2.0\nopenpyxl>=3.1\ngspread>=6.0\ngoogle-auth>=2.20\nedge-tts>=6.1\n"
+    "# Keep the UI runtime aligned with the tested Streamlit release.\n"
+    "streamlit==1.67.0\nrequests>=2.31\npandas>=2.0\nopenpyxl>=3.1\ngspread>=6.0\ngoogle-auth>=2.20\nedge-tts>=6.1\n"
 )
 
 
@@ -605,11 +637,11 @@ def render_db_key_panel(slug, key_prefix):
         c_make, c_off = st.columns(2)
         with c_make:
             make = st.button(
-                "🗝️ Create / replace database key", key=f"{key_prefix}_issue_db_key", use_container_width=True
+                "🗝️ Create / replace database key", key=f"{key_prefix}_issue_db_key", width="stretch"
             )
         with c_off:
             off = st.button(
-                "🚫 Switch this client's key off", key=f"{key_prefix}_revoke_db_key", use_container_width=True
+                "🚫 Switch this client's key off", key=f"{key_prefix}_revoke_db_key", width="stretch"
             )
         if make:
             made, token_or_msg = issue_client_token(slug)
@@ -665,11 +697,14 @@ def build_deploy_zip(agent_filename, agent_code):
         zf.writestr("requirements.txt", REQUIREMENTS_TEXT)
         zf.writestr("README.md", deploy_readme(agent_filename, slug))
         zf.writestr("secrets.toml.example", secrets_example(slug))
-        zf.writestr(".streamlit/config.toml", '[theme]\nbase = "dark"\nprimaryColor = "#0d9488"\nbackgroundColor = "#090d16"\nsecondaryBackgroundColor = "#111827"\ntextColor = "#f8fafc"\nfont = "sans serif"\n')
+        zf.writestr(".streamlit/config.toml", '[theme]\nbase = "dark"\nprimaryColor = "#0d9488"\nbackgroundColor = "#090d16"\nsecondaryBackgroundColor = "#0f172a"\ntextColor = "#f8fafc"\nfont = "sans serif"\nbaseFontSize = 16\n')
         for helper_file in ("cloud_memory.py", "global_booking.py", "multilingual_fallback.py"):
             helper_path = os.path.join(base_dir, helper_file)
             if os.path.exists(helper_path):
                 zf.write(helper_path, arcname=helper_file)
+        sales_upload_path = os.path.join(base_dir, "client_demos", "sales_upload.py")
+        if os.path.exists(sales_upload_path):
+            zf.write(sales_upload_path, arcname="sales_upload.py")
     buf.seek(0)
     return buf.getvalue()
 
@@ -722,27 +757,28 @@ mirror_to_sheets = st.sidebar.checkbox(
     "📊 Mirror New Memories to Google Sheets", value=True
 )
 
-if st.sidebar.button("🔄 Refresh memories", key="refresh_memories_btn", use_container_width=True):
+if st.sidebar.button("🔄 Refresh memories", key="refresh_memories_btn", width="stretch"):
     clear_memory_cache()
     st.rerun()
 learned_items, memory_source = safe_load(client_id=active_client_id, limit=15)
 st.sidebar.caption(f"🗄️ Memory Backend: {memory_source}")
 st.sidebar.metric("🧠 Active Client Memories", len(learned_items))
 st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
-if provider == "Groq (Cloud)":
-    engine_status = (
-        "Groq Cloud"
-        if get_groq_key(api_key)
-        else "Groq Cloud (API key not configured)"
-    )
-else:
-    engine_status = "Local Ollama / Deterministic Fallback"
-storage_status = (
-    "Supabase Cloud"
-    if "supabase" in str(memory_source).lower()
-    else "Local JSON/CSV Backup"
+engine_status = st.session_state.get("agency_engine_runtime")
+if not engine_status:
+    if provider == "Groq (Cloud)":
+        engine_status = (
+            "Groq Cloud (awaiting response)"
+            if get_groq_key(api_key)
+            else "Groq Cloud unavailable (API key not configured)"
+        )
+    else:
+        engine_status = "Local Ollama (awaiting response)"
+storage_status = st.session_state.get(
+    "agency_storage_runtime", str(memory_source or "Storage source unavailable")
 )
-st.caption(f"⚙️ Engine: {engine_status}  ·  🗄️ Storage: {storage_status}")
+status_slot = st.empty()
+status_slot.caption(f"⚙️ Engine: {engine_status}  ·  🗄️ Storage: {storage_status}")
 
 CLIENT_AGENT_TEMPLATE = r"""import datetime
 import hashlib
@@ -760,13 +796,12 @@ st.markdown(
     '''<style>
     :root, html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
         color-scheme: dark !important;
-        forced-color-adjust: none !important;
         -webkit-text-size-adjust: 100%;
     }
     @media (max-width: 768px) {
-        .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100vw !important; overflow-x: hidden !important; }
+        .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100% !important; min-width: 0 !important; }
         input, textarea, select { font-size: 16px !important; }
-        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="stColumn"] { width: 100% !important; flex: 1 1 100% !important; }
+        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="column"] { width: 100% !important; flex: 1 1 100% !important; }
     }
     </style>''',
     unsafe_allow_html=True,
@@ -781,6 +816,7 @@ except ImportError:  # an older cloud_memory.py without the check
         return False
 
 from global_booking import (
+    build_whatsapp_link,
     normalize_international_phone,
     render_global_confirmation_actions,
     send_owner_email_alert,
@@ -1073,7 +1109,7 @@ div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"])
 div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {
     margin-right: 1.5rem !important;
 }
-div[data-testid="stColumn"] button[kind="secondary"] {
+div[data-testid="column"] button[kind="secondary"] {
     border-radius: 999px !important;
     border: 1px solid rgba(20, 184, 166, 0.38) !important;
     background: rgba(13, 148, 136, 0.12) !important;
@@ -1081,7 +1117,7 @@ div[data-testid="stColumn"] button[kind="secondary"] {
     font-weight: 500 !important;
     transition: all 0.18s ease !important;
 }
-div[data-testid="stColumn"] button[kind="secondary"]:hover {
+div[data-testid="column"] button[kind="secondary"]:hover {
     background: rgba(13, 148, 136, 0.28) !important;
     border-color: #2dd4bf !important;
     transform: translateY(-1px);
@@ -1124,7 +1160,7 @@ with tab_public:
     with col_chat:
         h_title, h_clear = st.columns([3, 1])
         h_title.subheader("💬 Ask Our Virtual Concierge")
-        if h_clear.button("🗑️ Clear", key="clear_chat_btn", use_container_width=True):
+        if h_clear.button("🗑️ Clear", key="clear_chat_btn", width="stretch"):
             st.session_state["chat_history"] = [
                 {"role": "assistant", "content": f"Welcome to {BUSINESS_NAME}! How can I help you today?"}
             ]
@@ -1135,11 +1171,11 @@ with tab_public:
 
         q1, q2, q3 = st.columns(3)
         quick_prompt = None
-        if q1.button("💰 Services & Prices", use_container_width=True):
+        if q1.button("💰 Services & Prices", width="stretch"):
             quick_prompt = "What services do you offer and what are your prices?"
-        if q2.button("🕒 Hours & Location", use_container_width=True):
+        if q2.button("🕒 Hours & Location", width="stretch"):
             quick_prompt = "What are your opening hours and exact location?"
-        if q3.button("📅 How to Book", use_container_width=True):
+        if q3.button("📅 How to Book", width="stretch"):
             quick_prompt = "How do I book an appointment?"
 
         st.session_state.setdefault(
@@ -1227,8 +1263,10 @@ with tab_public:
         _last_a = next((m["content"] for m in reversed(st.session_state.get("chat_history", [])) if m.get("role") == "assistant"), "")
         _wa_d = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
         if _last_a and _wa_d and len(st.session_state.get("chat_history", [])) > 1:
-            _q_wa = urlunsplit(("https", "wa.me", "/" + _wa_d, "text=" + quote(f"Hi {BUSINESS_NAME}, following up on: {_last_a[:220]}"), ""))
-            st.link_button("📲 Continue This Inquiry on WhatsApp", _q_wa, use_container_width=True)
+            _q_wa = build_whatsapp_link(
+                _wa_d, f"Hi {BUSINESS_NAME}, following up on: {_last_a[:220]}"
+            )
+            st.link_button("📲 Continue This Inquiry on WhatsApp", _q_wa, width="stretch")
 
         with st.expander("📎 Attachments", expanded=False):
             st.info(
@@ -1238,10 +1276,11 @@ with tab_public:
 
         wa_clean = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
         if wa_clean:
-            direct_wa = urlunsplit(
-                ("https", "wa.me", "/" + wa_clean, "text=" + quote(f"Hello {BUSINESS_NAME}, I have a question from your website."), "")
+            direct_wa = build_whatsapp_link(
+                wa_clean,
+                f"Hello {BUSINESS_NAME}, I have a question from your website.",
             )
-            st.link_button("📲 Prefer WhatsApp? Chat With Us Directly", direct_wa, use_container_width=True)
+            st.link_button("📲 Prefer WhatsApp? Chat With Us Directly", direct_wa, width="stretch")
 
     with col_form:
         st.subheader(f"📅 {CONVERSION_GOAL}")
@@ -1271,8 +1310,8 @@ with tab_public:
                         + "\n".join(f"- {x}" for x in _picked)
                         + f"\nEstimated Total: GHS {_total_ghs:,.2f}"
                     )
-                    _cart_wa_url = urlunsplit(("https", "wa.me", "/" + _wa_num, "text=" + quote(_order_msg), ""))
-                    st.link_button(f"📲 Send Order to WhatsApp (GHS {_total_ghs:,.2f})", _cart_wa_url, use_container_width=True)
+                    _cart_wa_url = build_whatsapp_link(_wa_num, _order_msg)
+                    st.link_button(f"📲 Send Order to WhatsApp (GHS {_total_ghs:,.2f})", _cart_wa_url, width="stretch")
 
         st.caption(f"Your details are used only to respond to this request. Contact {BUSINESS_NAME} to ask for them to be removed.")
         with st.form("booking_form", clear_on_submit=False):
@@ -1282,7 +1321,7 @@ with tab_public:
             pref_time = st.time_input("Preferred Time", value=datetime.time(10, 0))
             details = st.text_area("Service & Notes", height=90, max_chars=500)
             consent = st.checkbox(f"I agree that {BUSINESS_NAME} may store my name and phone number to respond to this request.", key="booking_consent")
-            submitted = st.form_submit_button("✅ Confirm & Continue", use_container_width=True)
+            submitted = st.form_submit_button("✅ Confirm & Continue", width="stretch")
 
         if submitted:
             phone_digits = re.sub(r"\D", "", cust_phone)
@@ -1316,7 +1355,7 @@ with tab_public:
                         f"<p style='font-size:12px;color:#64748b;'>Generated automatically by ASM DigPro AI Concierge. Open in any browser and press Ctrl+P to save as PDF.</p>"
                         f"</body></html>"
                     )
-                    st.download_button("🧾 Download Printable Receipt (Print / Save PDF)", data=_rcpt_html.encode("utf-8"), file_name=f"{CLIENT_ID}_receipt.html", mime="text/html", use_container_width=True)
+                    st.download_button("🧾 Download Printable Receipt (Print / Save PDF)", data=_rcpt_html.encode("utf-8"), file_name=f"{CLIENT_ID}_receipt.html", mime="text/html", width="stretch")
                 else:
                     st.error(f"Could not save lead: {backend_msg}")
                 try:
@@ -1364,9 +1403,11 @@ with tab_owner:
                             st.write(text_entry)
                         with c_act:
                             if cust_digits:
-                                reply_msg = quote(f"Hello! This is {BUSINESS_NAME} confirming your request ({text_entry}).")
-                                reply_url = urlunsplit(("https", "wa.me", "/" + cust_digits, "text=" + reply_msg, ""))
-                                st.link_button("💬 Reply on WhatsApp", reply_url, use_container_width=True)
+                                reply_url = build_whatsapp_link(
+                                    cust_digits,
+                                    f"Hello! This is {BUSINESS_NAME} confirming your request ({text_entry}).",
+                                )
+                                st.link_button("💬 Reply on WhatsApp", reply_url, width="stretch")
                 safe_rows = []
                 for i, x in enumerate(leads, start=1):
                     cell = str(x).replace('"', "'")
@@ -1405,6 +1446,7 @@ from urllib.parse import quote, urlunsplit
 import pandas as pd
 import requests
 import streamlit as st
+from sales_upload import EmptySalesUploadError, parse_sales_upload
 
 st.set_page_config(page_title=__PAGE_TITLE__, page_icon="🚀", layout="wide")
 
@@ -1417,6 +1459,7 @@ except ImportError:  # an older cloud_memory.py without the check
         return False
 
 from global_booking import (
+    build_whatsapp_link,
     normalize_international_phone,
     render_global_confirmation_actions,
     send_owner_email_alert,
@@ -1732,7 +1775,7 @@ div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"])
 div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {
     margin-right: 1.5rem !important;
 }
-div[data-testid="stColumn"] button[kind="secondary"] {
+div[data-testid="column"] button[kind="secondary"] {
     border-radius: 999px !important;
     border: 1px solid rgba(20, 184, 166, 0.38) !important;
     background: rgba(13, 148, 136, 0.12) !important;
@@ -1740,7 +1783,7 @@ div[data-testid="stColumn"] button[kind="secondary"] {
     font-weight: 500 !important;
     transition: all 0.18s ease !important;
 }
-div[data-testid="stColumn"] button[kind="secondary"]:hover {
+div[data-testid="column"] button[kind="secondary"]:hover {
     background: rgba(13, 148, 136, 0.28) !important;
     border-color: #2dd4bf !important;
     transform: translateY(-1px);
@@ -1790,7 +1833,7 @@ with tab_public:
     with col_chat:
         h_title, h_clear = st.columns([3, 1])
         h_title.subheader("💬 Ask Our Virtual Concierge")
-        if h_clear.button("🗑️ Clear", key="clear_chat_btn", use_container_width=True):
+        if h_clear.button("🗑️ Clear", key="clear_chat_btn", width="stretch"):
             st.session_state["chat_history"] = [
                 {"role": "assistant", "content": f"Welcome to {BUSINESS_NAME}! How can I help you today?"}
             ]
@@ -1800,11 +1843,11 @@ with tab_public:
 
         q1, q2, q3 = st.columns(3)
         quick_prompt = None
-        if q1.button("💰 Services & Prices", use_container_width=True):
+        if q1.button("💰 Services & Prices", width="stretch"):
             quick_prompt = "What services do you offer and what are your prices?"
-        if q2.button("🕒 Hours & Location", use_container_width=True):
+        if q2.button("🕒 Hours & Location", width="stretch"):
             quick_prompt = "What are your opening hours and exact location?"
-        if q3.button("📅 How to Book", use_container_width=True):
+        if q3.button("📅 How to Book", width="stretch"):
             quick_prompt = "How do I book an appointment?"
 
         st.session_state.setdefault(
@@ -1890,8 +1933,10 @@ with tab_public:
         _last_a = next((m["content"] for m in reversed(st.session_state.get("chat_history", [])) if m.get("role") == "assistant"), "")
         _wa_d = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
         if _last_a and _wa_d and len(st.session_state.get("chat_history", [])) > 1:
-            _q_wa = urlunsplit(("https", "wa.me", "/" + _wa_d, "text=" + quote(f"Hi {BUSINESS_NAME}, following up on: {_last_a[:220]}"), ""))
-            st.link_button("📲 Continue This Inquiry on WhatsApp", _q_wa, use_container_width=True)
+            _q_wa = build_whatsapp_link(
+                _wa_d, f"Hi {BUSINESS_NAME}, following up on: {_last_a[:220]}"
+            )
+            st.link_button("📲 Continue This Inquiry on WhatsApp", _q_wa, width="stretch")
 
         with st.expander("📎 Attachments", expanded=False):
             st.info(
@@ -1901,10 +1946,11 @@ with tab_public:
 
         wa_clean = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
         if wa_clean:
-            direct_wa = urlunsplit(
-                ("https", "wa.me", "/" + wa_clean, "text=" + quote(f"Hello {BUSINESS_NAME}, I have a question from your website."), "")
+            direct_wa = build_whatsapp_link(
+                wa_clean,
+                f"Hello {BUSINESS_NAME}, I have a question from your website.",
             )
-            st.link_button("📲 Prefer WhatsApp? Chat With Us Directly", direct_wa, use_container_width=True)
+            st.link_button("📲 Prefer WhatsApp? Chat With Us Directly", direct_wa, width="stretch")
 
     with col_form:
         st.subheader(f"📅 {CONVERSION_GOAL}")
@@ -1920,7 +1966,7 @@ with tab_public:
             pref_time = st.time_input("Preferred Time", value=datetime.time(10, 0))
             details = st.text_area("Service & Notes", height=90, max_chars=500)
             consent = st.checkbox(f"I agree that {BUSINESS_NAME} may store my name and phone number to respond to this request.", key="booking_consent")
-            submitted = st.form_submit_button("✅ Confirm & Continue", use_container_width=True)
+            submitted = st.form_submit_button("✅ Confirm & Continue", width="stretch")
 
         if submitted:
             phone_digits = re.sub(r"\D", "", cust_phone)
@@ -1954,7 +2000,7 @@ with tab_public:
                         f"<p style='font-size:12px;color:#64748b;'>Generated automatically by ASM DigPro AI Concierge. Open in any browser and press Ctrl+P to save as PDF.</p>"
                         f"</body></html>"
                     )
-                    st.download_button("🧾 Download Printable Receipt (Print / Save PDF)", data=_rcpt_html.encode("utf-8"), file_name=f"{CLIENT_ID}_receipt.html", mime="text/html", use_container_width=True)
+                    st.download_button("🧾 Download Printable Receipt (Print / Save PDF)", data=_rcpt_html.encode("utf-8"), file_name=f"{CLIENT_ID}_receipt.html", mime="text/html", width="stretch")
                 else:
                     st.error(f"Could not save lead: {backend_msg}")
                 try:
@@ -1997,14 +2043,32 @@ with tab_analytics:
                 "2026-11-05,Ahodwo,Vitamin C Pack,52,1560\n"
             )
             st.write("")
-            st.download_button("📥 Download Sample Sales CSV", data=sample_csv.encode("utf-8"), file_name="sample_business_sales.csv", mime="text/csv", use_container_width=True)
+            st.download_button("📥 Download Sample Sales CSV", data=sample_csv.encode("utf-8"), file_name="sample_business_sales.csv", mime="text/csv", width="stretch")
 
         if uploaded:
+            read_failed = False
             try:
-                df = pd.read_csv(uploaded) if uploaded.name.lower().endswith(".csv") else pd.read_excel(uploaded)
-            except Exception as read_err:
-                st.error(f"Could not read file: {read_err}")
+                upload_bytes = uploaded.getvalue()
+                upload_fingerprint = hashlib.sha256(
+                    uploaded.name.encode("utf-8") + b"\0" + upload_bytes
+                ).hexdigest()
+                cached_upload = st.session_state.get("sales_upload_cache")
+                if (
+                    isinstance(cached_upload, dict)
+                    and cached_upload.get("fingerprint") == upload_fingerprint
+                ):
+                    df = cached_upload["dataframe"].copy()
+                else:
+                    with st.spinner("Reading the uploaded report..."):
+                        df = parse_sales_upload(uploaded.name, upload_bytes)
+                    st.session_state["sales_upload_cache"] = {
+                        "fingerprint": upload_fingerprint,
+                        "dataframe": df,
+                    }
+            except (EmptySalesUploadError, ValueError, OSError, ImportError) as read_err:
+                st.error(f"Could not read the uploaded report: {read_err}")
                 df = pd.DataFrame()
+                read_failed = True
 
             if not df.empty:
                 all_cols = df.columns.tolist()
@@ -2021,30 +2085,37 @@ with tab_analytics:
                     avg_val = df[y_col].mean()
                     grouped_series = df.groupby(x_col)[y_col].sum()
                     top_cat = str(grouped_series.idxmax()) if not grouped_series.empty else "N/A"
-                    k2.metric(f"💰 Total {y_col}", f"{total_val:,.2f}")
-                    k3.metric(f"📊 Average {y_col}", f"{avg_val:,.2f}")
+                    currency_prefix = (
+                        "GHS "
+                        if "GHS" in str(y_col).upper()
+                        else "USD "
+                        if "USD" in str(y_col).upper()
+                        else ""
+                    )
+                    k2.metric(f"💰 Total {y_col}", f"{currency_prefix}{total_val:,.2f}")
+                    k3.metric(f"📊 Average {y_col}", f"{currency_prefix}{avg_val:,.2f}")
                     k4.metric(f"🏆 Top {x_col}", top_cat[:24])
                     chart_df = df.groupby(x_col, as_index=False)[y_col].sum().set_index(x_col)
                     if chart_type == "Bar Chart":
-                        st.bar_chart(chart_df, use_container_width=True)
+                        st.bar_chart(chart_df, width="stretch")
                     elif chart_type == "Line Chart":
-                        st.line_chart(chart_df, use_container_width=True)
+                        st.line_chart(chart_df, width="stretch")
                     else:
-                        st.area_chart(chart_df, use_container_width=True)
+                        st.area_chart(chart_df, width="stretch")
                 else:
                     k2.metric("🔢 Columns", len(all_cols))
                     k3.metric("🏷️ Unique Categories", df[x_col].nunique())
                     k4.metric("📁 File", uploaded.name[:20])
-                    st.bar_chart(df[x_col].value_counts().rename_axis(x_col).to_frame("Count"), use_container_width=True)
+                    st.bar_chart(df[x_col].value_counts().rename_axis(x_col).to_frame("Count"), width="stretch")
 
                 st.markdown("#### 🤖 Ask AI Executive Analyst")
                 q_cols = st.columns(3)
                 preset_q = None
-                if q_cols[0].button("🔍 Key Trends & Summary", use_container_width=True):
+                if q_cols[0].button("🔍 Key Trends & Summary", width="stretch"):
                     preset_q = "Summarize the top 3 key trends, highest performers, and lowest performers in this dataset."
-                if q_cols[1].button("💡 Revenue / Growth Ideas", use_container_width=True):
+                if q_cols[1].button("💡 Revenue / Growth Ideas", width="stretch"):
                     preset_q = "Based on these numbers, what 3 practical actions can improve performance?"
-                if q_cols[2].button("⚠️ Spot Anomalies", use_container_width=True):
+                if q_cols[2].button("⚠️ Spot Anomalies", width="stretch"):
                     preset_q = "Are there any unusual spikes, drops, or missing values I should investigate?"
 
                 custom_q = st.text_input("Or ask a custom question about your spreadsheet:")
@@ -2066,13 +2137,19 @@ with tab_analytics:
                         st.markdown(insight)
                     wa_digits = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
                     if wa_digits:
-                        wa_summary_url = urlunsplit(("https", "wa.me", "/" + wa_digits, "text=" + quote(f"📊 {BUSINESS_NAME} AI Report:\n{insight[:700]}"), ""))
+                        wa_summary_url = build_whatsapp_link(
+                            wa_digits,
+                            f"📊 {BUSINESS_NAME} AI Report:\n{insight[:700]}",
+                        )
                         st.link_button("📲 Share Executive Summary on WhatsApp", wa_summary_url)
                     save_memory(CLIENT_ID, "analyst_log", f"File: {uploaded.name} | Q: {active_q[:120]} -> {insight[:240]}")
 
                 with st.expander("📋 Preview Raw Spreadsheet Rows", expanded=False):
-                    st.dataframe(df, use_container_width=True)
+                    st.dataframe(df, width="stretch")
+            elif not read_failed:
+                st.info("The spreadsheet has headers but no data rows to analyze.")
         else:
+            st.session_state.pop("sales_upload_cache", None)
             st.info("Upload a CSV or Excel file above to view live KPIs, charts, and AI executive insights.")
 
 with tab_owner:
@@ -2098,9 +2175,11 @@ with tab_owner:
                             st.write(text_entry)
                         with c_act:
                             if cust_digits:
-                                reply_msg = quote(f"Hello! This is {BUSINESS_NAME} confirming your request ({text_entry}).")
-                                reply_url = urlunsplit(("https", "wa.me", "/" + cust_digits, "text=" + reply_msg, ""))
-                                st.link_button("💬 Reply on WhatsApp", reply_url, use_container_width=True)
+                                reply_url = build_whatsapp_link(
+                                    cust_digits,
+                                    f"Hello! This is {BUSINESS_NAME} confirming your request ({text_entry}).",
+                                )
+                                st.link_button("💬 Reply on WhatsApp", reply_url, width="stretch")
                 safe_rows = []
                 for i, x in enumerate(leads, start=1):
                     cell = str(x).replace('"', "'")
@@ -2136,19 +2215,19 @@ from urllib.parse import urlunsplit
 import pandas as pd
 import requests
 import streamlit as st
+from sales_upload import EmptySalesUploadError, parse_sales_upload
 
 st.set_page_config(page_title=__PAGE_TITLE__, page_icon="📊", layout="wide")
 st.markdown(
     '''<style>
     :root, html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
         color-scheme: dark !important;
-        forced-color-adjust: none !important;
         -webkit-text-size-adjust: 100%;
     }
     @media (max-width: 768px) {
-        .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100vw !important; overflow-x: hidden !important; }
+        .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100% !important; min-width: 0 !important; }
         input, textarea, select { font-size: 16px !important; }
-        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="stColumn"] { width: 100% !important; flex: 1 1 100% !important; }
+        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="column"] { width: 100% !important; flex: 1 1 100% !important; }
     }
     </style>''',
     unsafe_allow_html=True,
@@ -2352,7 +2431,7 @@ div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"])
 div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {
     margin-right: 1.5rem !important;
 }
-div[data-testid="stColumn"] button[kind="secondary"] {
+div[data-testid="column"] button[kind="secondary"] {
     border-radius: 999px !important;
     border: 1px solid rgba(20, 184, 166, 0.38) !important;
     background: rgba(13, 148, 136, 0.12) !important;
@@ -2360,7 +2439,7 @@ div[data-testid="stColumn"] button[kind="secondary"] {
     font-weight: 500 !important;
     transition: all 0.18s ease !important;
 }
-div[data-testid="stColumn"] button[kind="secondary"]:hover {
+div[data-testid="column"] button[kind="secondary"]:hover {
     background: rgba(13, 148, 136, 0.28) !important;
     border-color: #2dd4bf !important;
     transform: translateY(-1px);
@@ -2421,17 +2500,34 @@ st.sidebar.download_button(
 st.sidebar.caption(f"🗄️ Synced Context: **{mem_src}**")
 
 if not uploaded:
+    st.session_state.pop("sales_upload_cache", None)
     st.info("👈 Upload a **CSV** or **Excel** file in the left sidebar to launch your interactive dashboard.")
     st.stop()
 
 try:
-    df = pd.read_csv(uploaded) if uploaded.name.lower().endswith(".csv") else pd.read_excel(uploaded)
-except Exception as read_err:
-    st.error(f"Could not read file: {read_err}")
+    upload_bytes = uploaded.getvalue()
+    upload_fingerprint = hashlib.sha256(
+        uploaded.name.encode("utf-8") + b"\0" + upload_bytes
+    ).hexdigest()
+    cached_upload = st.session_state.get("sales_upload_cache")
+    if (
+        isinstance(cached_upload, dict)
+        and cached_upload.get("fingerprint") == upload_fingerprint
+    ):
+        df = cached_upload["dataframe"].copy()
+    else:
+        with st.spinner("Reading the uploaded report..."):
+            df = parse_sales_upload(uploaded.name, upload_bytes)
+        st.session_state["sales_upload_cache"] = {
+            "fingerprint": upload_fingerprint,
+            "dataframe": df,
+        }
+except (EmptySalesUploadError, ValueError, OSError, ImportError) as read_err:
+    st.error(f"Could not read the uploaded report: {read_err}")
     st.stop()
 
 if df.empty:
-    st.warning("The uploaded spreadsheet has no rows.")
+    st.info("The spreadsheet has headers but no data rows to analyze.")
     st.stop()
 
 all_cols = df.columns.tolist()
@@ -2451,8 +2547,15 @@ if num_cols and y_col in num_cols:
     avg_val = df[y_col].mean()
     grouped_series = df.groupby(x_col)[y_col].sum()
     top_cat = str(grouped_series.idxmax()) if not grouped_series.empty else "N/A"
-    k2.metric(f"💰 Total {y_col}", f"{total_val:,.2f}")
-    k3.metric(f"📊 Average {y_col}", f"{avg_val:,.2f}")
+    currency_prefix = (
+        "GHS "
+        if "GHS" in str(y_col).upper()
+        else "USD "
+        if "USD" in str(y_col).upper()
+        else ""
+    )
+    k2.metric(f"💰 Total {y_col}", f"{currency_prefix}{total_val:,.2f}")
+    k3.metric(f"📊 Average {y_col}", f"{currency_prefix}{avg_val:,.2f}")
     k4.metric(f"🏆 Top {x_col}", top_cat[:24])
 else:
     k2.metric("🔢 Columns", len(all_cols))
@@ -2470,24 +2573,24 @@ with tab_chart:
     if num_cols and y_col in num_cols:
         chart_df = df.groupby(x_col, as_index=False)[y_col].sum().set_index(x_col)
         if chart_type == "Bar Chart":
-            st.bar_chart(chart_df, use_container_width=True)
+            st.bar_chart(chart_df, width="stretch")
         elif chart_type == "Line Chart":
-            st.line_chart(chart_df, use_container_width=True)
+            st.line_chart(chart_df, width="stretch")
         else:
-            st.area_chart(chart_df, use_container_width=True)
+            st.area_chart(chart_df, width="stretch")
     else:
         counts_df = df[x_col].value_counts().rename_axis(x_col).to_frame("Count")
-        st.bar_chart(counts_df, use_container_width=True)
+        st.bar_chart(counts_df, width="stretch")
 
 with tab_ai:
     st.subheader("Ask Plain-English Questions About Your Numbers")
     q_cols = st.columns(3)
     preset_q = None
-    if q_cols[0].button("🔍 Key Trends & Summary", use_container_width=True):
+    if q_cols[0].button("🔍 Key Trends & Summary", width="stretch"):
         preset_q = "Summarize the top 3 key trends, highest performers, and lowest performers in this dataset."
-    if q_cols[1].button("💡 Revenue / Growth Ideas", use_container_width=True):
+    if q_cols[1].button("💡 Revenue / Growth Ideas", width="stretch"):
         preset_q = "Based on these numbers, what 3 practical actions can improve performance?"
-    if q_cols[2].button("⚠️ Spot Anomalies", use_container_width=True):
+    if q_cols[2].button("⚠️ Spot Anomalies", width="stretch"):
         preset_q = "Are there any unusual spikes, drops, or missing values I should investigate?"
 
     custom_q = st.text_input(
@@ -2519,7 +2622,7 @@ with tab_ai:
 
 with tab_data:
     st.subheader("Spreadsheet Data Preview")
-    st.dataframe(df, use_container_width=True, height=380)
+    st.dataframe(df, width="stretch", height=380)
 
 if WHITE_LABEL:
     footer_html = f'<div class="asm-footer">&copy; {html.escape(BUSINESS_NAME)} &bull; All Rights Reserved</div>'
@@ -2562,7 +2665,7 @@ with tab_factory:
                 f'<p style="margin:6px 0 0;font-size:13px;color:#cbd5e1;">{t_line}</p></div>',
                 unsafe_allow_html=True,
             )
-            if st.button("✓ Selected" if is_sel else "Choose Template", key=f"pick_tpl_{t_key}", use_container_width=True):
+            if st.button("✓ Selected" if is_sel else "Choose Template", key=f"pick_tpl_{t_key}", width="stretch"):
                 if st.session_state["selected_tpl_key"] != t_key:
                     st.session_state["selected_tpl_key"] = t_key
                     st.session_state.pop("built_agent", None)
@@ -2721,6 +2824,10 @@ with tab_factory:
                 llm_ok, polished_services = run_llm(
                     polish_prompt, provider=provider, model=model_name, api_key=api_key
                 )
+                status_slot.caption(
+                    f"⚙️ Engine: {st.session_state.get('agency_engine_runtime', engine_status)}  ·  "
+                    f"🗄️ Storage: {st.session_state.get('agency_storage_runtime', memory_source)}"
+                )
             final_services = polished_services if llm_ok else services
 
             is_full_suite = "Full Business Suite" in agent_template_choice
@@ -2847,7 +2954,7 @@ with tab_factory:
                 file_name=f"{built['slug']}_agent.py",
                 mime="text/x-python",
                 key="download_client_agent",
-                use_container_width=True,
+                width="stretch",
             )
         with col_zip:
             zip_bytes = build_deploy_zip(f"{built['slug']}_agent.py", built["code"])
@@ -2857,13 +2964,13 @@ with tab_factory:
                 file_name=f"{built['slug']}_deploy_bundle.zip",
                 mime="application/zip",
                 key="download_deploy_zip",
-                use_container_width=True,
+                width="stretch",
             )
         with col_run:
             if built["syntax_ok"] and st.button(
                 f"🚀 Save & Launch {built['slug']}_agent.py",
                 key="launch_built_agent",
-                use_container_width=True,
+                width="stretch",
             ):
                 base_dir = os.path.dirname(os.path.abspath(__file__))
                 target_path = os.path.join(base_dir, f"{built['slug']}_agent.py")
@@ -2942,6 +3049,7 @@ with tab_learn:
                 mirror_sheets=mirror_to_sheets,
             )
             if saved:
+                st.session_state["agency_storage_runtime"] = str(backends)
                 st.session_state["memory_flash"] = (
                     "success",
                     f"✅ Saved & synced to: {backends}",
@@ -2960,8 +3068,10 @@ with tab_learn:
                 with _col_mem:
                     st.text(_item_str)
                 with _col_del:
-                    if st.button("🗑️ Delete", key=f"del_mem_{active_client_id}_{_m_idx}", use_container_width=True):
+                    if st.button("🗑️ Delete", key=f"del_mem_{active_client_id}_{_m_idx}", width="stretch"):
                         _deleted, _where = cloud_memory.delete_shared_memory(active_client_id, _item_str)
+                        if _deleted:
+                            st.session_state["agency_storage_runtime"] = str(_where)
                         st.session_state["memory_flash"] = (
                             "success" if _deleted else "error",
                             f"🗑️ {_where}." if _deleted else f"🗑️ {_where}",
@@ -3000,6 +3110,10 @@ with tab_upgrade:
             with st.spinner("Writing and checking candidate code..."):
                 llm_ok, raw_code = run_llm(
                     up_prompt, provider=provider, model=model_name, api_key=api_key
+                )
+                status_slot.caption(
+                    f"⚙️ Engine: {st.session_state.get('agency_engine_runtime', engine_status)}  ·  "
+                    f"🗄️ Storage: {st.session_state.get('agency_storage_runtime', memory_source)}"
                 )
             if not llm_ok:
                 st.session_state.pop("upgrade_result", None)
@@ -3106,7 +3220,7 @@ with tab_portfolio:
                     f"{_start_line}"
                 )
                 st.text_area("Ready-to-Copy Proposal:", value=_prop_txt, height=210, key="prop_preview_box")
-                st.download_button("⬇️ Download Proposal (.txt)", data=_prop_txt.encode("utf-8"), file_name=f"ASM_Proposal_{make_client_slug(_p_client)}.txt", mime="text/plain", use_container_width=True)
+                st.download_button("⬇️ Download Proposal (.txt)", data=_prop_txt.encode("utf-8"), file_name=f"ASM_Proposal_{make_client_slug(_p_client)}.txt", mime="text/plain", width="stretch")
 
     with col_leads:
         st.markdown("#### 📥 Live Client Bookings & Leads")
@@ -3126,7 +3240,7 @@ with tab_portfolio:
 
         c_cap, c_ref = st.columns([3, 1])
         with c_ref:
-            if st.button("🔄 Refresh Leads", key="refresh_portfolio_leads", use_container_width=True):
+            if st.button("🔄 Refresh Leads", key="refresh_portfolio_leads", width="stretch"):
                 cached_load_leads.clear()
 
         client_leads, lead_src = cached_load_leads(inspect_slug)
@@ -3143,7 +3257,7 @@ with tab_portfolio:
                 ch = next((g for g in m.groups() if g), "direct_storefront").lower() if m else "direct_storefront"
                 channel_counts[ch] = channel_counts.get(ch, 0) + 1
             st.markdown("##### 📈 Channel ROI & Lead Attribution")
-            st.bar_chart(channel_counts, use_container_width=True)
+            st.bar_chart(channel_counts, width="stretch")
         if client_leads:
             for l_idx, lead_item in enumerate(client_leads, start=1):
                 with st.container(border=True):
@@ -3154,7 +3268,7 @@ with tab_portfolio:
                     with _lc2:
                         _st_key = f"lead_st_{inspect_slug}_{l_idx}"
                         _new_st = st.selectbox("Pipeline Stage:", ["🆕 New", "📞 Contacted", "✅ Won"], key=_st_key, label_visibility="collapsed")
-                        if st.button("Save Status", key=f"btn_{_st_key}", use_container_width=True):
+                        if st.button("Save Status", key=f"btn_{_st_key}", width="stretch"):
                             safe_save(client_id=inspect_slug, memory_type="lead_status_log", content=f"Lead #{l_idx} -> {_new_st} | {str(lead_item)[:120]}", mirror_sheets=False)
                             st.toast(f"Lead #{l_idx} marked {_new_st}")
             safe_lead_rows = []
