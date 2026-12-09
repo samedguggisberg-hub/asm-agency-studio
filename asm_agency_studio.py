@@ -729,6 +729,20 @@ learned_items, memory_source = safe_load(client_id=active_client_id, limit=15)
 st.sidebar.caption(f"🗄️ Memory Backend: {memory_source}")
 st.sidebar.metric("🧠 Active Client Memories", len(learned_items))
 st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
+if provider == "Groq (Cloud)":
+    engine_status = (
+        "Groq Cloud"
+        if get_groq_key(api_key)
+        else "Groq Cloud (API key not configured)"
+    )
+else:
+    engine_status = "Local Ollama / Deterministic Fallback"
+storage_status = (
+    "Supabase Cloud"
+    if "supabase" in str(memory_source).lower()
+    else "Local JSON/CSV Backup"
+)
+st.caption(f"⚙️ Engine: {engine_status}  ·  🗄️ Storage: {storage_status}")
 
 CLIENT_AGENT_TEMPLATE = r"""import datetime
 import hashlib

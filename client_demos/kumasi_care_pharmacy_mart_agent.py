@@ -136,6 +136,15 @@ def get_secret(name, default=""):
 
 
 OWNER_EMAIL = get_secret(f"{CLIENT_ID.upper()}_OWNER_EMAIL")
+engine_status = (
+    "Groq Cloud" if get_secret("GROQ_API_KEY") else "Local Ollama / Deterministic Fallback"
+)
+storage_status = (
+    "Supabase Cloud"
+    if get_secret("SUPABASE_URL") and get_secret("SUPABASE_KEY")
+    else "Local JSON/CSV Backup"
+)
+st.caption(f"⚙️ Engine: {engine_status}  ·  🗄️ Storage: {storage_status}")
 
 
 def call_groq_chat(system_prompt, messages, temperature=0.35, max_tokens=700):
