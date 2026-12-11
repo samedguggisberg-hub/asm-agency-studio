@@ -811,6 +811,8 @@ st.markdown(
     @media (max-width: 768px) {
         .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100% !important; min-width: 0 !important; }
         input, textarea, select { font-size: 16px !important; }
+        button, [role="tab"], .stLinkButton > a, summary { min-width: 44px !important; min-height: 44px !important; }
+        [data-testid="stExpander"] summary { box-sizing: border-box !important; min-height: 44px !important; }
         [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="stColumn"] { width: 100% !important; flex: 1 1 100% !important; }
     }
     </style>''',
@@ -1459,6 +1461,16 @@ import streamlit as st
 from sales_upload import EmptySalesUploadError, parse_sales_upload
 
 st.set_page_config(page_title=__PAGE_TITLE__, page_icon="🚀", layout="wide")
+st.markdown(
+    '''<style>
+    @media (max-width: 768px) {
+        input:not([type="checkbox"]):not([type="radio"]), textarea, select { font-size: 16px !important; min-height: 44px !important; }
+        button, [role="tab"], .stLinkButton > a, summary { min-width: 44px !important; min-height: 44px !important; }
+        [data-testid="stExpander"] summary { box-sizing: border-box !important; min-height: 44px !important; }
+    }
+    </style>''',
+    unsafe_allow_html=True,
+)
 
 from cloud_memory import load_shared_memory, save_shared_memory
 
@@ -2237,6 +2249,8 @@ st.markdown(
     @media (max-width: 768px) {
         .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100% !important; min-width: 0 !important; }
         input, textarea, select { font-size: 16px !important; }
+        button, [role="tab"], .stLinkButton > a, summary { min-width: 44px !important; min-height: 44px !important; }
+        [data-testid="stExpander"] summary { box-sizing: border-box !important; min-height: 44px !important; }
         [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="stColumn"] { width: 100% !important; flex: 1 1 100% !important; }
     }
     </style>''',

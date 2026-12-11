@@ -23,7 +23,8 @@ st.markdown(
     @media (max-width: 768px) {
         .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100% !important; min-width: 0 !important; }
         input:not([type="checkbox"]):not([type="radio"]), textarea, select { font-size: 16px !important; min-height: 44px !important; }
-        button, [role="tab"], .stLinkButton > a { min-width: 44px !important; min-height: 44px !important; }
+        button, [role="tab"], .stLinkButton > a, summary { min-width: 44px !important; min-height: 44px !important; }
+        [data-testid="stExpander"] summary { box-sizing: border-box !important; min-height: 44px !important; }
         .stCheckbox label, .stRadio label { min-height: 44px !important; }
         [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="stColumn"] { width: 100% !important; flex: 1 1 100% !important; }
     }
@@ -452,6 +453,7 @@ st.markdown(
     f".asm-hero {{padding: 24px 28px; border-radius: 16px; color: #ffffff; margin-bottom: 18px; background: linear-gradient(125deg, #0f172a 0%, #1e293b 45%, {ACCENT_COLOR} 100%);}}"
     ".asm-footer {margin-top: 36px; padding: 16px 0; border-top: 1px solid rgba(148, 163, 184, 0.22); text-align: center; font-size: 13px; color: #64748b;}"
     f".asm-footer a {{color: {ACCENT_COLOR}; text-decoration: none; font-weight: 600; margin: 0 8px;}}"
+    "@media (max-width: 768px) { .asm-footer a, .asm-hero a { display: inline-flex; align-items: center; min-height: 44px; } }"
     "</style>"
     '<div class="asm-hero">'
     f'<p style="margin:0; font-size:12px; font-weight:700;">🚀 PRO BUSINESS SUITE &bull; {html.escape(INDUSTRY.upper())}</p>'
