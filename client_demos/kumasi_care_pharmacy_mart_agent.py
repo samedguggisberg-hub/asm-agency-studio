@@ -165,14 +165,6 @@ def _storage_status(source):
     return source_text or "Not yet determined"
 
 
-def render_runtime_status():
-    status_slot.caption("● ASM DigPro AI Assistant • Ready")
-
-
-status_slot = st.empty()
-render_runtime_status()
-
-
 def call_groq_chat(system_prompt, messages, temperature=0.35, max_tokens=700):
     groq_key = get_secret("GROQ_API_KEY")
     if not groq_key:
@@ -198,7 +190,6 @@ def call_groq_chat(system_prompt, messages, temperature=0.35, max_tokens=700):
                 text = str(first.get("message", {}).get("content", "")).strip()
                 if text:
                     st.session_state["pharmacy_engine_runtime"] = "Groq Cloud"
-                    render_runtime_status()
                     return text
             logging.warning(
                 "Groq chat request returned HTTP %s for configured model %s.",
@@ -291,7 +282,6 @@ def save_memory(client_id, memory_type, content):
     if saved:
         st.session_state["pharmacy_storage_runtime"] = _storage_status(source)
         load_public_memories.clear()
-        render_runtime_status()
     return saved, source
 
 
@@ -411,7 +401,6 @@ def ask_concierge(messages, live_updates):
     if ai_reply:
         return ai_reply
     st.session_state["pharmacy_engine_runtime"] = "Deterministic multilingual fallback"
-    render_runtime_status()
     from multilingual_fallback import multilingual_fallback
     return multilingual_fallback(BUSINESS_NAME, SERVICES_INFO, messages, live_updates)
 
@@ -434,7 +423,6 @@ def analyze_with_ai(summary_text, user_question, business_notes):
         st.session_state["pharmacy_engine_runtime"] = (
             "AI insights unavailable"
         )
-        render_runtime_status()
         return "AI insights are temporarily unavailable. Please try again later."
     return ai_insight
 
@@ -478,7 +466,6 @@ if owner_pin_entered:
 
 live_memories, mem_source = load_public_memories(CLIENT_ID, 15)
 st.session_state["pharmacy_storage_runtime"] = _storage_status(mem_source)
-render_runtime_status()
 notes_block = "\n".join(f"- {n}" for n in live_memories) if live_memories else "- None"
 
 tab_public, tab_analytics, tab_owner = st.tabs(
@@ -499,8 +486,6 @@ with tab_public:
                 {"role": "assistant", "content": f"Welcome to {BUSINESS_NAME}! How can I help you today?"}
             ]
             st.rerun()
-        st.caption("Live catalog & pharmacy hours active")
-        st.markdown('<div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,rgba(13,148,136,0.25),rgba(15,23,42,0.95));border:1px solid rgba(45,212,191,0.32);border-radius:12px;padding:9px 14px;margin:4px 0 10px 0;"><div style="display:flex;align-items:center;gap:9px;"><span style="width:9px;height:9px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;display:inline-block;"></span><span style="font-weight:600;color:#f8fafc;font-size:0.92rem;">Live Online Concierge</span></div><span style="font-size:0.8rem;color:#5eead4;background:rgba(13,148,136,0.2);border:1px solid rgba(45,212,191,0.3);border-radius:999px;padding:2px 10px;">🟢 Online 24/7</span></div>', unsafe_allow_html=True)
         chat_lang = "Auto-Detect Visitor Language"
 
         q1, q2, q3 = st.columns(3)

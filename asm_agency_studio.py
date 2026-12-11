@@ -755,41 +755,6 @@ learned_items, memory_source = safe_load(client_id=active_client_id, limit=15)
 st.sidebar.caption(f"🗄️ Memory Backend: {memory_source}")
 st.sidebar.metric("🧠 Active Client Memories", len(learned_items))
 st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
-engine_status = st.session_state.get("agency_engine_runtime")
-if not engine_status:
-    if provider == "Groq (Cloud)":
-        engine_status = (
-            "Groq Cloud (awaiting response)"
-            if get_groq_key(api_key)
-            else "Groq Cloud unavailable (API key not configured)"
-        )
-    else:
-        engine_status = "Local Ollama (awaiting response)"
-
-
-def _agency_storage_status(source: object) -> str:
-    source_text = str(source or "").strip()
-    lowered = source_text.lower()
-    if "supabase" in lowered:
-        return "Supabase Cloud"
-    if any(token in lowered for token in ("local", "json", "csv")) or lowered in {
-        "",
-        "empty",
-    }:
-        return "Local JSON/CSV Backup"
-    if "mysql" in lowered:
-        return "MySQL Cloud"
-    if "sheet" in lowered:
-        return "Google Sheets Cloud"
-    return source_text
-
-
-storage_status = _agency_storage_status(
-    st.session_state.get("agency_storage_runtime", memory_source)
-)
-status_slot = st.empty()
-status_slot.caption(f"⚙️ Engine: {engine_status}  ·  🗄️ Storage: {storage_status}")
-
 CLIENT_AGENT_TEMPLATE = r"""import datetime
 import hashlib
 import hmac
@@ -1177,8 +1142,6 @@ with tab_public:
                 {"role": "assistant", "content": f"Welcome to {BUSINESS_NAME}! How can I help you today?"}
             ]
             st.rerun()
-        st.caption("Live business catalog & hours active")
-        st.markdown('<div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,rgba(13,148,136,0.25),rgba(15,23,42,0.95));border:1px solid rgba(45,212,191,0.32);border-radius:12px;padding:9px 14px;margin:4px 0 10px 0;"><div style="display:flex;align-items:center;gap:9px;"><span style="width:9px;height:9px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;display:inline-block;"></span><span style="font-weight:600;color:#f8fafc;font-size:0.92rem;">Live Online Concierge</span></div><span style="font-size:0.8rem;color:#5eead4;background:rgba(13,148,136,0.2);border:1px solid rgba(45,212,191,0.3);border-radius:999px;padding:2px 10px;">🟢 Online 24/7</span></div>', unsafe_allow_html=True)
         chat_lang = "Auto-Detect Visitor Language"
 
         q1, q2, q3 = st.columns(3)
@@ -1860,9 +1823,6 @@ with tab_public:
                 {"role": "assistant", "content": f"Welcome to {BUSINESS_NAME}! How can I help you today?"}
             ]
             st.rerun()
-        st.caption("Live business catalog & hours active")
-        st.markdown('<div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,rgba(13,148,136,0.25),rgba(15,23,42,0.95));border:1px solid rgba(45,212,191,0.32);border-radius:12px;padding:9px 14px;margin:4px 0 10px 0;"><div style="display:flex;align-items:center;gap:9px;"><span style="width:9px;height:9px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;display:inline-block;"></span><span style="font-weight:600;color:#f8fafc;font-size:0.92rem;">Live Online Concierge</span></div><span style="font-size:0.8rem;color:#5eead4;background:rgba(13,148,136,0.2);border:1px solid rgba(45,212,191,0.3);border-radius:999px;padding:2px 10px;">🟢 Online 24/7</span></div>', unsafe_allow_html=True)
-
         q1, q2, q3 = st.columns(3)
         quick_prompt = None
         if q1.button("💰 Services & Prices", width="stretch"):
@@ -2850,10 +2810,6 @@ with tab_factory:
                 llm_ok, polished_services = run_llm(
                     polish_prompt, provider=provider, model=model_name, api_key=api_key
                 )
-                status_slot.caption(
-                    f"⚙️ Engine: {st.session_state.get('agency_engine_runtime', engine_status)}  ·  "
-                    f"🗄️ Storage: {_agency_storage_status(st.session_state.get('agency_storage_runtime', memory_source))}"
-                )
             final_services = polished_services if llm_ok else services
 
             is_full_suite = "Full Business Suite" in agent_template_choice
@@ -3136,10 +3092,6 @@ with tab_upgrade:
             with st.spinner("Writing and checking candidate code..."):
                 llm_ok, raw_code = run_llm(
                     up_prompt, provider=provider, model=model_name, api_key=api_key
-                )
-                status_slot.caption(
-                    f"⚙️ Engine: {st.session_state.get('agency_engine_runtime', engine_status)}  ·  "
-                    f"🗄️ Storage: {_agency_storage_status(st.session_state.get('agency_storage_runtime', memory_source))}"
                 )
             if not llm_ok:
                 st.session_state.pop("upgrade_result", None)
