@@ -11,3 +11,5 @@ secrets.toml
 visitor_logs.csv
 agent_feedback.csv
 campaign_analytics.csv
+.pytest-temp-audit/
+.pytest_tmp/

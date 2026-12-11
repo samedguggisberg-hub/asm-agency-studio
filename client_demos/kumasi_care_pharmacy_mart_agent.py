@@ -12,7 +12,7 @@ import pandas as pd
 import requests
 import streamlit as st
 
-st.set_page_config(page_title="Kumasi Care Pharmacy & Mart \u2014 AI Concierge & Sales Suite", page_icon="🚀", layout="wide")
+st.set_page_config(page_title="Kumasi Care Pharmacy & Mart \u2014 AI Concierge & Sales Suite", page_icon="💊", layout="wide")
 
 st.markdown(
     '''<style>
@@ -148,6 +148,22 @@ def get_secret(name, default=""):
         return str(st.secrets.get(name, default)).strip().strip('"').strip("'")
     except Exception:
         return default
+
+
+def render_pharmacy_whats_new():
+    if not st.session_state.get("pharmacy_updates_visible", True):
+        return
+    notice_col, dismiss_col = st.columns([8, 1])
+    notice_col.markdown(
+        '<div style="padding:10px 14px;border:1px solid rgba(13,148,136,.45);'
+        'border-radius:12px;background:#090d16;color:#cbd5e1;">'
+        '<strong style="color:#5eead4;">What\'s new</strong> '
+        'A quicker concierge, clearer order flow, and smoother mobile controls.</div>',
+        unsafe_allow_html=True,
+    )
+    if dismiss_col.button("Dismiss", key="pharmacy_updates_dismiss"):
+        st.session_state["pharmacy_updates_visible"] = False
+        st.rerun()
 
 
 OWNER_EMAIL = get_secret(f"{CLIENT_ID.upper()}_OWNER_EMAIL")
@@ -301,6 +317,18 @@ def load_public_memories(client_id, limit):
         return [], f"unavailable ({type(error).__name__})"
 
 
+@st.cache_data(ttl=300, show_spinner=False)
+def _cached_sales_upload(file_name, upload_bytes):
+    return parse_sales_upload(file_name, upload_bytes)
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def _cached_sales_chart(dataframe, x_col, y_col=None):
+    if y_col is None:
+        return dataframe[x_col].value_counts().rename_axis(x_col).to_frame("Count")
+    return dataframe.groupby(x_col, as_index=False)[y_col].sum().set_index(x_col)
+
+
 def transcribe_voice_note(audio_bytes: bytes, file_name: str = "voice.wav", mime_type: str = "audio/wav") -> str:
     groq_key = get_secret("GROQ_API_KEY")
     if not groq_key:
@@ -433,6 +461,8 @@ client_link_html = (
     else ""
 )
 
+render_pharmacy_whats_new()
+
 st.markdown(
     "<style>"
     "#MainMenu {visibility: hidden;}"
@@ -444,8 +474,15 @@ st.markdown(
     "@media (max-width: 768px) { .asm-footer a, .asm-hero a { display: inline-flex; align-items: center; min-height: 44px; } }"
     "</style>"
     '<div class="asm-hero">'
-    f'<p style="margin:0; font-size:12px; font-weight:700;">🚀 PRO BUSINESS SUITE &bull; {html.escape(INDUSTRY.upper())}</p>'
-    f'<h1 style="margin:8px 0 4px; font-size:28px; color:#ffffff;">{html.escape(BUSINESS_NAME)}</h1>'
+    f'<div style="display:flex;align-items:center;gap:14px;margin:0 0 8px;">'
+    '<svg width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="Pharmacy and retail concierge">'
+    '<rect x="1" y="1" width="46" height="46" rx="13" fill="#090d16" stroke="#0d9488" stroke-width="2"/>'
+    '<path d="M12 19h24l-2-7H14l-2 7Zm2 0v16h20V19M20 35V24h8v11" fill="none" stroke="#ccfbf1" stroke-width="2" stroke-linejoin="round"/>'
+    '<path d="M12 19c0 3 5 3 5 0 0 3 6 3 6 0 0 3 6 3 6 0 0 3 5 3 5 0M24 24v7m-3.5-3.5h7" fill="none" stroke="#5eead4" stroke-width="2" stroke-linecap="round"/>'
+    '</svg><div>'
+    f'<p style="margin:0; font-size:12px; font-weight:700;color:#5eead4;">PHARMACY &amp; RETAIL CONCIERGE &bull; {html.escape(INDUSTRY.upper())}</p>'
+    f'<h1 style="margin:4px 0; font-size:28px; color:#ffffff;">{html.escape(BUSINESS_NAME)}</h1>'
+    '</div></div>'
     f'<p style="margin:0; font-size:14.5px; color:#e2e8f0;">📍 {html.escape(LOCATION)}{client_link_html} &bull; AI Customer Concierge &amp; Sales Analytics</p>'
     "</div>",
     unsafe_allow_html=True,
@@ -470,9 +507,9 @@ notes_block = "\n".join(f"- {n}" for n in live_memories) if live_memories else "
 
 tab_public, tab_analytics, tab_owner = st.tabs(
     [
-        f"💬 Concierge & {CONVERSION_GOAL}",
-        "📊 Sales & Chart Analytics Studio",
-        "🔐 Receptionist & Owner Portal",
+        "💬 Chat & order",
+        "📊 Analytics",
+        "🔐 Owner",
     ]
 )
 
@@ -507,136 +544,26 @@ with tab_public:
                 icon = "🤖" if m["role"] == "assistant" else "👤"
                 st.chat_message(m["role"], avatar=icon).write(m["content"])
 
-        in_col, mic_col = st.columns([2.2, 1], vertical_alignment="center")
-        with in_col:
-            typed_prompt = st.chat_input("Type or speak your question...")
+        chat_input_value = st.chat_input(
+            "Type a message or record audio...",
+            accept_audio=True,
+            audio_sample_rate=16000,
+        )
+        typed_prompt = chat_input_value.text.strip() if chat_input_value else ""
         voice_prompt = None
-        class _AudioPayload:
-            def __init__(self, data, name="voice.webm", mime="audio/webm"):
-                self._data = data
-                self.name = name
-                self.type = mime
-            def getvalue(self):
-                return self._data
-
-        def press_and_hold_mic(key_prefix="concierge_voice_mic"):
-            import base64
-            import streamlit.components.v1 as components
-
-            b64_key = f"{key_prefix}_b64_payload"
-            if b64_key not in st.session_state:
-                st.session_state[b64_key] = ""
-
-            raw_b64 = st.text_input(
-                "Voice payload",
-                key=f"{key_prefix}_bridge",
-                label_visibility="collapsed",
-                placeholder="",
-            )
-            st.markdown(
-                '<style>div[data-testid="stTextInput"]:has(input[aria-label="Voice payload"]){position:absolute;left:-9999px;height:0;overflow:hidden;opacity:0;}</style>',
-                unsafe_allow_html=True,
-            )
-
-            ptt_html = """
-            <div style="font-family:sans-serif;">
-              <button id="pttBtn" type="button"
-                style="width:100%;padding:11px 14px;border-radius:12px;border:1px solid #0d9488;
-                       background:linear-gradient(135deg,#0f172a,#111827);color:#f8fafc;
-                       font-weight:700;font-size:14px;cursor:pointer;user-select:none;
-                       -webkit-user-select:none;touch-action:none;transition:all 0.15s ease;">
-                🎙️ Hold to Speak
-              </button>
-              <div id="pttFallbackNote" style="display:none;font-size:11px;color:#fbbf24;margin-top:4px;">
-                Mic restricted in this browser — use tap recorder below.
-              </div>
-            </div>
-            <script>
-              const btn = document.getElementById("pttBtn");
-              let mediaRecorder = null;
-              let chunks = [];
-              let stream = null;
-
-              function sendToStreamlit(b64) {
-                const inputs = window.parent.document.querySelectorAll('input[aria-label="Voice payload"]');
-                if (!inputs.length) return;
-                const inp = inputs[inputs.length - 1];
-                const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
-                nativeSetter.call(inp, b64);
-                inp.dispatchEvent(new Event("input", { bubbles: true }));
-                inp.dispatchEvent(new Event("change", { bubbles: true }));
-                inp.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, bubbles: true }));
-              }
-
-              async function startHold(e) {
-                e.preventDefault();
-                try {
-                  stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                  chunks = [];
-                  mediaRecorder = new MediaRecorder(stream);
-                  mediaRecorder.ondataavailable = (ev) => { if (ev.data.size > 0) chunks.push(ev.data); };
-                  mediaRecorder.onstop = () => {
-                    const blob = new Blob(chunks, { type: "audio/webm" });
-                    const reader = new FileReader();
-                    reader.onloadend = () => {
-                      const b64 = reader.result.split(",")[1] || "";
-                      sendToStreamlit(b64);
-                    };
-                    reader.readAsDataURL(blob);
-                    if (stream) stream.getTracks().forEach(t => t.stop());
-                  };
-                  mediaRecorder.start();
-                  btn.textContent = "🔴 Release to Send";
-                  btn.style.background = "linear-gradient(135deg,#991b1b,#dc2626)";
-                  btn.style.borderColor = "#f87171";
-                } catch (err) {
-                  btn.style.display = "none";
-                  document.getElementById("pttFallbackNote").style.display = "block";
-                }
-              }
-
-              function stopHold(e) {
-                e.preventDefault();
-                if (mediaRecorder && mediaRecorder.state === "recording") {
-                  mediaRecorder.stop();
-                  btn.textContent = "⏳ Sending...";
-                  btn.style.background = "linear-gradient(135deg,#0f766e,#0d9488)";
-                  btn.style.borderColor = "#2dd4bf";
-                }
-              }
-
-              btn.addEventListener("pointerdown", startHold);
-              btn.addEventListener("pointerup", stopHold);
-              btn.addEventListener("pointercancel", stopHold);
-            </script>
-            """
-            components.html(ptt_html, height=54)
-
-            if raw_b64 and raw_b64 != st.session_state[b64_key]:
-                st.session_state[b64_key] = raw_b64
-                try:
-                    return _AudioPayload(base64.b64decode(raw_b64), "voice.webm", "audio/webm")
-                except Exception:
-                    return None
-
-            if hasattr(st, "audio_input") and st.toggle("Tap mic fallback", value=False, key=f"{key_prefix}_use_fb"):
-                fb = st.audio_input("🎙️ Tap Mic", label_visibility="collapsed", key=f"{key_prefix}_fb")
-                if fb is not None:
-                    return fb
-            return None
-
-        with mic_col:
-            if True:
-                audio_note = press_and_hold_mic("concierge_voice_mic")
-                if audio_note is not None:
-                    raw_audio = audio_note.getvalue()
-                    audio_sig = hashlib.sha256(raw_audio).hexdigest()
-                    if st.session_state.get("last_voice_sig") != audio_sig:
-                        st.session_state["last_voice_sig"] = audio_sig
-                        with st.spinner("🎧 Listening..."):
-                            voice_prompt = transcribe_voice_note(raw_audio, getattr(audio_note, "name", "voice.wav"), getattr(audio_note, "type", "audio/wav"))
-                        if not voice_prompt:
-                            st.warning(st.session_state.get("voice_err_hint") or "Could not hear clearly — try speaking for 2–3 seconds or type.")
+        audio_note = chat_input_value.audio if chat_input_value else None
+        if audio_note is not None:
+            with st.spinner("🎧 Listening..."):
+                voice_prompt = transcribe_voice_note(
+                    audio_note.getvalue(),
+                    getattr(audio_note, "name", "voice.wav"),
+                    getattr(audio_note, "type", "audio/wav"),
+                )
+            if not voice_prompt:
+                st.warning(
+                    st.session_state.get("voice_err_hint")
+                    or "Could not hear clearly — try speaking for 2–3 seconds or type."
+                )
         is_voice_turn = bool(voice_prompt and not typed_prompt)
         _raw_cand = (typed_prompt or voice_prompt or quick_prompt or '').strip()
         active_prompt = _raw_cand if len(re.sub(r'[\W_]+', '', _raw_cand)) >= 2 else None
@@ -667,9 +594,12 @@ with tab_public:
         if st.session_state.get("last_reply_audio"):
             st.audio(st.session_state["last_reply_audio"], format="audio/mp3")
         elif st.session_state.get("last_reply_tts_text"):
-            import json as _json, streamlit.components.v1 as _tts_comp
-            _spoken = _json.dumps(st.session_state["last_reply_tts_text"])
-            _tts_comp.html(f"<script>try{{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance({_spoken});u.rate=1.0;window.speechSynthesis.speak(u);}}catch(e){{}}</script>", height=0)
+            import json as _json
+            _spoken = _json.dumps(st.session_state["last_reply_tts_text"]).replace("<", "\\u003c")
+            st.html(
+                f"<script>try{{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance({_spoken});u.rate=1.0;window.speechSynthesis.speak(u);}}catch(e){{}}</script>",
+                unsafe_allow_javascript=True,
+            )
             st.session_state["last_reply_tts_text"] = ""
         _last_a = next((m["content"] for m in reversed(st.session_state.get("chat_history", [])) if m.get("role") == "assistant"), "")
         _wa_d = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
@@ -828,7 +758,7 @@ with tab_analytics:
                     df = cached_upload["dataframe"].copy()
                 else:
                     with st.spinner("Reading the uploaded report..."):
-                        df = parse_sales_upload(uploaded.name, raw_upload)
+                        df = _cached_sales_upload(uploaded.name, raw_upload)
                     st.session_state["pharmacy_sales_upload"] = {
                         "fingerprint": upload_fingerprint,
                         "dataframe": df,
@@ -880,7 +810,7 @@ with tab_analytics:
                         format_currency(Decimal(str(avg_val)), currency),
                     )
                     k4.metric(f"🏆 Top {x_col}", top_cat[:24])
-                    chart_df = df.groupby(x_col, as_index=False)[y_col].sum().set_index(x_col)
+                    chart_df = _cached_sales_chart(df, x_col, y_col)
                     if chart_type == "Bar Chart":
                         st.bar_chart(chart_df, width="stretch")
                     elif chart_type == "Line Chart":
@@ -891,7 +821,7 @@ with tab_analytics:
                     k2.metric("🔢 Columns", len(all_cols))
                     k3.metric("🏷️ Unique Categories", df[x_col].nunique())
                     k4.metric("📁 File", uploaded.name[:20])
-                    st.bar_chart(df[x_col].value_counts().rename_axis(x_col).to_frame("Count"), width="stretch")
+                    st.bar_chart(_cached_sales_chart(df, x_col), width="stretch")
 
                 st.markdown("#### 🤖 Ask AI Executive Analyst")
                 q_cols = st.columns(3)
