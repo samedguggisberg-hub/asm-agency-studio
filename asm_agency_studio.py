@@ -795,7 +795,7 @@ learned_items, memory_source = safe_load(client_id=active_client_id, limit=15)
 st.sidebar.caption(f"🗄️ Memory Backend: {memory_source}")
 st.sidebar.metric("🧠 Active Client Memories", len(learned_items))
 st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
-r"""import datetime
+CLIENT_AGENT_TEMPLATE = r"""import datetime
 import hashlib
 import hmac
 import html
@@ -813,13 +813,13 @@ st.markdown(
         color-scheme: dark !important;
         -webkit-text-size-adjust: 100%;
     }}
-    @media (max-width: 768px) {{
-        .block-container {{ padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100% !important; min-width: 0 !important; }}
-        input, textarea, select {{ font-size: 16px !important; }}
-        button, [role="tab"], .stLinkButton > a, summary {{ min-width: 44px !important; min-height: 44px !important; }}
-        [data-testid="stExpander"] summary {{ box-sizing: border-box !important; min-height: 44px !important; }}
-        [data-testid="stHorizontalBlock"] {{ flex-direction: column !important; }} [data-testid="stColumn"] {{ width: 100% !important; flex: 1 1 100% !important; }}
-    }}
+    @media (max-width: 768px) {
+        .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100% !important; min-width: 0 !important; }
+        input, textarea, select { font-size: 16px !important; }
+        button, [role="tab"], .stLinkButton > a, summary { min-width: 44px !important; min-height: 44px !important; }
+        [data-testid="stExpander"] summary { box-sizing: border-box !important; min-height: 44px !important; }
+        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="stColumn"] { width: 100% !important; flex: 1 1 100% !important; }
+    }
     </style>''',
     unsafe_allow_html=True,
 )
@@ -883,7 +883,7 @@ PIN_WINDOW_SECONDS = 300
 def pin_matches(entered):
     # A deployment secret named <CLIENT_ID>_PIN (plain text) overrides the PIN built into this file.
     entered_bytes = str(entered).encode("utf-8")
-    override = get_secret(f"{{CLIENT_ID.upper()}}_PIN")
+    override = get_secret(f"{CLIENT_ID.upper()}_PIN")
     if override:
         return hmac.compare_digest(entered_bytes, override.encode("utf-8"))
     digest = hashlib.pbkdf2_hmac("sha256", entered_bytes, STAFF_PIN_SALT.encode("utf-8"), 200_000).hex()
@@ -914,7 +914,7 @@ def record_login_failure(attempt):
 
 @st.cache_resource
 def _rate_log():
-    return {{}}
+    return {}
 
 
 def allow_action(name, session_limit, shared_limit, window_seconds):
@@ -938,7 +938,7 @@ def save_memory(client_id, memory_type, content):
     try:
         result = save_shared_memory(client_id, memory_type, content)
     except Exception as error:
-        return False, f"Could not save ({{type(error).__name__}})."
+        return False, f"Could not save ({type(error).__name__})."
     if isinstance(result, tuple) and len(result) == 2:
         saved, message = bool(result[0]), str(result[1])
     else:
@@ -961,7 +961,7 @@ def load_public_memories(client_id, limit):
         )
         return [str(x) for x in (items or [])], str(source)
     except Exception as error:
-        return [], f"unavailable ({{type(error).__name__}})"
+        return [], f"unavailable ({type(error).__name__})"
 
 
 def transcribe_voice_note(audio_bytes: bytes, file_name: str = "voice.wav", mime_type: str = "audio/wav") -> str:
@@ -987,9 +987,9 @@ def transcribe_voice_note(audio_bytes: bytes, file_name: str = "voice.wav", mime
             try:
                 res = requests.post(
                     GROQ_CHAT_URL.replace("/chat/completions", "/audio/transcriptions"),
-                    headers={{"Authorization": f"Bearer {{groq_key}}"}},
-                    files={{"file": (fname, audio_bytes, mtype)}},
-                    data={{"model": w_model, "response_format": "json"}},
+                    headers={"Authorization": f"Bearer {groq_key}"},
+                    files={"file": (fname, audio_bytes, mtype)},
+                    data={"model": w_model, "response_format": "json"},
                     timeout=30,
                 )
                 if res.status_code == 200:
@@ -1000,10 +1000,10 @@ def transcribe_voice_note(audio_bytes: bytes, file_name: str = "voice.wav", mime
                 elif res.status_code in (500, 502, 503):
                     continue
                 else:
-                    st.session_state["voice_err_hint"] = f"Voice API status {{res.status_code}} — please try again or type."
+                    st.session_state["voice_err_hint"] = f"Voice API status {res.status_code} — please try again or type."
                     break
             except Exception as exc:
-                st.session_state["voice_err_hint"] = f"Voice network error ({{type(exc).__name__}}) — try typing below."
+                st.session_state["voice_err_hint"] = f"Voice network error ({type(exc).__name__}) — try typing below."
     return ""
 
 def synthesize_reply_audio(reply_text: str, lang_hint: str = ""):
@@ -1039,18 +1039,18 @@ def synthesize_reply_audio(reply_text: str, lang_hint: str = ""):
         return None
 
 def ask_concierge(messages, live_updates):
-    updates_block = "\n".join(f"- {{u}}" for u in live_updates) if live_updates else "- Standard hours and pricing apply."
+    updates_block = "\n".join(f"- {u}" for u in live_updates) if live_updates else "- Standard hours and pricing apply."
     _lang_directive = "Detect the exact language or Ghanaian dialect the customer writes in (English, Asante Twi, Akuapem Twi, Fante, Ga, Ewe, Dagbani, Hausa, Ghanaian Pidgin, French, Spanish, or Arabic) and reply 100% in that same language. If you do not recognize or support the language, reply in clear English by default."
     for _u in live_updates:
         if str(_u).startswith("IMPORTANT: Reply naturally in "):
             _lang_directive = str(_u) + " Write your entire response in that language."
             break
     system_prompt = (
-        f"CRITICAL LANGUAGE INSTRUCTION: {{_lang_directive}}\n"
-        f"You are the friendly, professional AI concierge for {{BUSINESS_NAME}} ({{INDUSTRY}}) in {{LOCATION}}.\n"
-        f"Services, Prices & Hours:\n{{SERVICES_INFO}}\n\n"
-        f"Live Business Updates & FAQs:\n{{updates_block}}\n\n"
-        f"Primary Goal: {{CONVERSION_GOAL}}. Answer directly using only the prices and details above, "
+        f"CRITICAL LANGUAGE INSTRUCTION: {_lang_directive}\n"
+        f"You are the friendly, professional AI concierge for {BUSINESS_NAME} ({INDUSTRY}) in {LOCATION}.\n"
+        f"Services, Prices & Hours:\n{SERVICES_INFO}\n\n"
+        f"Live Business Updates & FAQs:\n{updates_block}\n\n"
+        f"Primary Goal: {CONVERSION_GOAL}. Answer directly using only the prices and details above, "
         "and encourage visitors to use the booking form on the right to lock in their slot.\n"
         "Rules: You are an automated assistant. If the answer is not in the details above, say you are not sure "
         "and suggest contacting the business. Never invent prices, hours or availability. Do not give medical, "
@@ -1063,24 +1063,24 @@ def ask_concierge(messages, live_updates):
     groq_key = get_secret("GROQ_API_KEY")
     if groq_key:
         chat_url = GROQ_CHAT_URL
-        headers = {{"Authorization": f"Bearer {{groq_key}}", "Content-Type": "application/json"}}
+        headers = {"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"}
         for m_name in GROQ_MODELS:
             try:
                 res = requests.post(
                     chat_url,
                     headers=headers,
-                    json={{
+                    json={
                         "model": m_name,
-                        "messages": [{{"role": "system", "content": system_prompt}}] + messages,
+                        "messages": [{"role": "system", "content": system_prompt}] + messages,
                         "temperature": 0.4,
                         "max_tokens": 600,
-                    }},
+                    },
                     timeout=25,
                 )
                 if res.status_code == 200:
                     choices = res.json().get("choices") or []
-                    first = next(iter(choices), {{}})
-                    text = str(first.get("message", {{}}).get("content", "")).strip()
+                    first = next(iter(choices), {})
+                    text = str(first.get("message", {}).get("content", "")).strip()
                     if text:
                         return text
             except Exception:
@@ -1090,7 +1090,7 @@ def ask_concierge(messages, live_updates):
     return multilingual_fallback(BUSINESS_NAME, SERVICES_INFO, messages, live_updates)
 
 client_link_html = (
-    f' &bull; <a href="{{html.escape(CLIENT_URL, quote=True)}}" target="_blank" '
+    f' &bull; <a href="{html.escape(CLIENT_URL, quote=True)}" target="_blank" '
     'style="color:#ffffff; text-decoration:underline; font-weight:600;">🌐 Official Page</a>'
     if CLIENT_URL
     else ""
@@ -1098,64 +1098,64 @@ client_link_html = (
 
 st.markdown(
     "<style>"
-    "#MainMenu {{visibility: hidden;}}"
-    "header[data-testid='stHeader'] {{background: transparent;}}"
-    "footer {{visibility: hidden;}}"
-    f".asm-hero {{padding: 24px 28px; border-radius: 16px; color: #ffffff; margin-bottom: 18px; background: linear-gradient(125deg, #0f172a 0%, #1e293b 45%, {{ACCENT_COLOR}} 100%);}}"
-    ".asm-footer {{margin-top: 36px; padding: 16px 0; border-top: 1px solid rgba(148, 163, 184, 0.22); text-align: center; font-size: 13px; color: #64748b;}}"
-    f".asm-footer a {{color: {{ACCENT_COLOR}}; text-decoration: none; font-weight: 600; margin: 0 8px;}}"
+    "#MainMenu {visibility: hidden;}"
+    "header[data-testid='stHeader'] {background: transparent;}"
+    "footer {visibility: hidden;}"
+    f".asm-hero {{padding: 24px 28px; border-radius: 16px; color: #ffffff; margin-bottom: 18px; background: linear-gradient(125deg, #0f172a 0%, #1e293b 45%, {ACCENT_COLOR} 100%);}}"
+    ".asm-footer {margin-top: 36px; padding: 16px 0; border-top: 1px solid rgba(148, 163, 184, 0.22); text-align: center; font-size: 13px; color: #64748b;}"
+    f".asm-footer a {{color: {ACCENT_COLOR}; text-decoration: none; font-weight: 600; margin: 0 8px;}}"
     '''
 /* === ASM Modern SaaS Chatbot Interface === */
-div[data-testid="stVerticalBlockBorderWrapper"] {{
+div[data-testid="stVerticalBlockBorderWrapper"] {
     background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(17, 24, 39, 0.98) 100%) !important;
     border: 1px solid rgba(20, 184, 166, 0.28) !important;
     border-radius: 18px !important;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35) !important;
     padding: 1rem 1.15rem !important;
-}}
-div[data-testid="stChatMessage"] {{
+}
+div[data-testid="stChatMessage"] {
     background: rgba(30, 41, 59, 0.65) !important;
     border: 1px solid rgba(148, 163, 184, 0.16) !important;
     border-radius: 16px !important;
     padding: 0.85rem 1rem !important;
     margin-bottom: 0.65rem !important;
     backdrop-filter: blur(8px);
-}}
-div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) {{
+}
+div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) {
     background: linear-gradient(135deg, rgba(13, 148, 136, 0.24), rgba(15, 118, 110, 0.18)) !important;
     border-color: rgba(20, 184, 166, 0.45) !important;
     margin-left: 2.5rem !important;
     flex-direction: row-reverse !important;
     text-align: right !important;
-}}
-div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {{
+}
+div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {
     margin-right: 1.5rem !important;
-}}
-div[data-testid="stColumn"] button[kind="secondary"] {{
+}
+div[data-testid="stColumn"] button[kind="secondary"] {
     border-radius: 999px !important;
     border: 1px solid rgba(20, 184, 166, 0.38) !important;
     background: rgba(13, 148, 136, 0.12) !important;
     color: #ccfbf1 !important;
     font-weight: 500 !important;
     transition: all 0.18s ease !important;
-}}
-div[data-testid="stColumn"] button[kind="secondary"]:hover {{
+}
+div[data-testid="stColumn"] button[kind="secondary"]:hover {
     background: rgba(13, 148, 136, 0.28) !important;
     border-color: #2dd4bf !important;
     transform: translateY(-1px);
-}}
-div[data-testid="stChatInput"] > div {{
+}
+div[data-testid="stChatInput"] > div {
     border-radius: 999px !important;
     border: 1px solid rgba(20, 184, 166, 0.45) !important;
     background: rgba(15, 23, 42, 0.95) !important;
     box-shadow: 0 4px 18px rgba(13, 148, 136, 0.15) !important;
-}}
+}
 
 </style>'''
     '<div class="asm-hero">'
-    f'<p style="margin:0; font-size:12px; font-weight:700;">🟢 AI CONCIERGE &bull; {{html.escape(INDUSTRY.upper())}}</p>'
-    f'<h1 style="margin:8px 0 4px; font-size:28px; color:#ffffff;">{{html.escape(BUSINESS_NAME)}}</h1>'
-    f'<p style="margin:0; font-size:14.5px; color:#e2e8f0;">📍 {{html.escape(LOCATION)}}{{client_link_html}}</p>'
+    f'<p style="margin:0; font-size:12px; font-weight:700;">🟢 AI CONCIERGE &bull; {html.escape(INDUSTRY.upper())}</p>'
+    f'<h1 style="margin:8px 0 4px; font-size:28px; color:#ffffff;">{html.escape(BUSINESS_NAME)}</h1>'
+    f'<p style="margin:0; font-size:14.5px; color:#e2e8f0;">📍 {html.escape(LOCATION)}{client_link_html}</p>'
 
     "</div>",
     unsafe_allow_html=True,
@@ -1167,7 +1167,7 @@ owner_msg = ""
 if owner_pin_entered:
     wait_seconds = login_lock_remaining()
     if wait_seconds:
-        owner_msg = f"Too many wrong PIN attempts. Try again in about {{wait_seconds}} seconds."
+        owner_msg = f"Too many wrong PIN attempts. Try again in about {wait_seconds} seconds."
     elif pin_matches(owner_pin_entered):
         owner_ok = True
     else:
@@ -1184,7 +1184,7 @@ with tab_public:
         h_title.subheader("💬 Ask Our Virtual Concierge")
         if h_clear.button("🗑️ Clear", key="clear_chat_btn", width="stretch"):
             st.session_state["chat_history"] = [
-                {{"role": "assistant", "content": f"Welcome to {{BUSINESS_NAME}}! How can I help you today?"}}
+                {"role": "assistant", "content": f"Welcome to {BUSINESS_NAME}! How can I help you today?"}
             ]
             st.rerun()
         chat_lang = "Auto-Detect Visitor Language"
@@ -1200,7 +1200,7 @@ with tab_public:
 
         st.session_state.setdefault(
             "chat_history",
-            [{{"role": "assistant", "content": f"Welcome to {{BUSINESS_NAME}}! How can I help you today?"}}],
+            [{"role": "assistant", "content": f"Welcome to {BUSINESS_NAME}! How can I help you today?"}],
         )
         box = st.container(height=340)
         with box:
@@ -1233,13 +1233,13 @@ with tab_public:
         active_prompt = _raw_cand if len(re.sub(r'[\W_]+', '', _raw_cand)) >= 2 else None
         active_prompt = active_prompt[:500] if active_prompt else active_prompt
         if active_prompt:
-            st.session_state["chat_history"].append({{"role": "user", "content": active_prompt}})
+            st.session_state["chat_history"].append({"role": "user", "content": active_prompt})
             with box:
                 st.chat_message("user", avatar="👤").write(active_prompt)
                 with st.chat_message("assistant", avatar="🤖"):
                     with st.spinner("Checking details..."):
                         if allow_action("chat", 30, 300, 3600):
-                            _lang_note = f"IMPORTANT: Reply naturally in {{chat_lang}}." if chat_lang != "Auto-Detect Visitor Language" else ""
+                            _lang_note = f"IMPORTANT: Reply naturally in {chat_lang}." if chat_lang != "Auto-Detect Visitor Language" else ""
                             _mem_with_lang = ([_lang_note] + list(live_memories)) if _lang_note else live_memories
                             reply = ask_concierge(st.session_state["chat_history"][-8:], _mem_with_lang)
                         else:
@@ -1254,14 +1254,14 @@ with tab_public:
                             else:
                                 st.session_state["last_reply_audio"] = None
                                 st.session_state["last_reply_tts_text"] = re.sub(r"[\*#_`>\[\]]+", "", reply)[:320]
-            st.session_state["chat_history"].append({{"role": "assistant", "content": reply}})
+            st.session_state["chat_history"].append({"role": "assistant", "content": reply})
         if st.session_state.get("last_reply_audio"):
             st.audio(st.session_state["last_reply_audio"], format="audio/mp3")
         elif st.session_state.get("last_reply_tts_text"):
             import json as _json
             _spoken = _json.dumps(st.session_state["last_reply_tts_text"]).replace("<", "\\u003c")
             st.html(
-                f"<script>try{{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance({{_spoken}});u.rate=1.0;window.speechSynthesis.speak(u);}}catch(e){{}}</script>",
+                f"<script>try{{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance({_spoken});u.rate=1.0;window.speechSynthesis.speak(u);}}catch(e){{}}</script>",
                 unsafe_allow_javascript=True,
             )
             st.session_state["last_reply_tts_text"] = ""
@@ -1269,7 +1269,7 @@ with tab_public:
         _wa_d = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
         if _last_a and _wa_d and len(st.session_state.get("chat_history", [])) > 1:
             _q_wa = build_whatsapp_link(
-                _wa_d, f"Hi {{BUSINESS_NAME}}, following up on: {{_last_a[:220]}}"
+                _wa_d, f"Hi {BUSINESS_NAME}, following up on: {_last_a[:220]}"
             )
             st.link_button("📲 Continue This Inquiry on WhatsApp", _q_wa, width="stretch")
 
@@ -1283,20 +1283,20 @@ with tab_public:
         if wa_clean:
             direct_wa = build_whatsapp_link(
                 wa_clean,
-                f"Hello {{BUSINESS_NAME}}, I have a question from your website.",
+                f"Hello {BUSINESS_NAME}, I have a question from your website.",
             )
             st.link_button("📲 Prefer WhatsApp? Chat With Us Directly", direct_wa, width="stretch")
 
     with col_form:
-        st.subheader(f"📅 {{CONVERSION_GOAL}}")
+        st.subheader(f"📅 {CONVERSION_GOAL}")
         with st.container(border=True):
             st.markdown("**Services & Hours**")
             st.markdown(SERVICES_INFO)
-            _catalog_items = {{}}
+            _catalog_items = {}
             for _raw_ln in SERVICES_INFO.splitlines():
                 _m_price = re.search(r"\*\*([^*]+)\*\*.*?(?:GHS|₵)\s*(\d+(?:\.\d+)?)", _raw_ln, flags=re.I)
                 if _m_price:
-                    _label = f"{{_m_price.group(1).strip()}} (GHS {{_m_price.group(2)}})"
+                    _label = f"{_m_price.group(1).strip()} (GHS {_m_price.group(2)})"
                     _catalog_items[_label] = float(_m_price.group(2))
             if _catalog_items and re.sub(r"\D", "", BUSINESS_WHATSAPP or ""):
                 st.divider()
@@ -1308,24 +1308,24 @@ with tab_public:
                 )
                 if _picked:
                     _total_ghs = sum(_catalog_items[x] for x in _picked)
-                    st.success(f"**Estimated Total: GHS {{_total_ghs:,.2f}}**")
+                    st.success(f"**Estimated Total: GHS {_total_ghs:,.2f}**")
                     _wa_num = re.sub(r"\D", "", BUSINESS_WHATSAPP)
                     _order_msg = (
-                        f"Hello {{BUSINESS_NAME}}, I would like to place an order:\n"
-                        + "\n".join(f"- {{x}}" for x in _picked)
-                        + f"\nEstimated Total: GHS {{_total_ghs:,.2f}}"
+                        f"Hello {BUSINESS_NAME}, I would like to place an order:\n"
+                        + "\n".join(f"- {x}" for x in _picked)
+                        + f"\nEstimated Total: GHS {_total_ghs:,.2f}"
                     )
                     _cart_wa_url = build_whatsapp_link(_wa_num, _order_msg)
-                    st.link_button(f"📲 Send Order to WhatsApp (GHS {{_total_ghs:,.2f}})", _cart_wa_url, width="stretch")
+                    st.link_button(f"📲 Send Order to WhatsApp (GHS {_total_ghs:,.2f})", _cart_wa_url, width="stretch")
 
-        st.caption(f"Your details are used only to respond to this request. Contact {{BUSINESS_NAME}} to ask for them to be removed.")
+        st.caption(f"Your details are used only to respond to this request. Contact {BUSINESS_NAME} to ask for them to be removed.")
         with st.form("booking_form", clear_on_submit=False):
             cust_name = st.text_input("Full Name", max_chars=80)
             cust_phone = st.text_input("International Phone / WhatsApp (e.g. 055... or +44...)", max_chars=30)
             pref_date = st.date_input("Preferred Date", value=datetime.date.today() + datetime.timedelta(days=1), min_value=datetime.date.today())
             pref_time = st.time_input("Preferred Time", value=datetime.time(10, 0))
             details = st.text_area("Service & Notes", height=90, max_chars=500)
-            consent = st.checkbox(f"I agree that {{BUSINESS_NAME}} may store my name and phone number to respond to this request.", key="booking_consent")
+            consent = st.checkbox(f"I agree that {BUSINESS_NAME} may store my name and phone number to respond to this request.", key="booking_consent")
             submitted = st.form_submit_button("✅ Confirm & Continue", width="stretch")
 
         if submitted:
@@ -1340,37 +1340,37 @@ with tab_public:
                 st.warning("Too many requests right now. Please contact us on WhatsApp instead.")
             else:
                 intl_phone = normalize_international_phone(cust_phone, default_country_code="233")
-                formatted_phone = f"+{{intl_phone}}" if intl_phone else cust_phone.strip()
+                formatted_phone = f"+{intl_phone}" if intl_phone else cust_phone.strip()
                 appt_dt = datetime.datetime.combine(pref_date, pref_time)
                 summary_text = (
-                    f"Name: {{cust_name.strip()}} | Phone: {{formatted_phone}} | "
-                    f"Date: {{appt_dt.strftime('%Y-%m-%d %H:%M')}} | Details: {{details.strip() or 'General inquiry'}}"
+                    f"Name: {cust_name.strip()} | Phone: {formatted_phone} | "
+                    f"Date: {appt_dt.strftime('%Y-%m-%d %H:%M')} | Details: {details.strip() or 'General inquiry'}"
                 )
                 ok, backend_msg = save_memory(CLIENT_ID, "lead_log", summary_text)
                 if ok:
                     st.success("Your request has been received.")
                     _rcpt_html = (
                         f"<html><body style='font-family:Arial,sans-serif;max-width:520px;margin:24px auto;padding:20px;border:1px solid #cbd5e1;border-radius:12px;'>"
-                        f"<h2 style='margin:0 0 6px;color:#0f172a;'>{{html.escape(BUSINESS_NAME)}}</h2>"
-                        f"<p style='margin:0 0 14px;color:#475569;font-size:13px;'>{{html.escape(LOCATION)}} &bull; Official Booking &amp; Order Receipt</p><hr/>"
-                        f"<p><strong>Customer:</strong> {{html.escape(cust_name.strip())}}<br/>"
-                        f"<strong>Phone / WhatsApp:</strong> {{html.escape(formatted_phone)}}<br/>"
-                        f"<strong>Scheduled Date &amp; Time:</strong> {{appt_dt.strftime('%Y-%m-%d %H:%M')}}<br/>"
-                        f"<strong>Service / Order Details:</strong> {{html.escape(details.strip() or CONVERSION_GOAL)}}</p><hr/>"
+                        f"<h2 style='margin:0 0 6px;color:#0f172a;'>{html.escape(BUSINESS_NAME)}</h2>"
+                        f"<p style='margin:0 0 14px;color:#475569;font-size:13px;'>{html.escape(LOCATION)} &bull; Official Booking &amp; Order Receipt</p><hr/>"
+                        f"<p><strong>Customer:</strong> {html.escape(cust_name.strip())}<br/>"
+                        f"<strong>Phone / WhatsApp:</strong> {html.escape(formatted_phone)}<br/>"
+                        f"<strong>Scheduled Date &amp; Time:</strong> {appt_dt.strftime('%Y-%m-%d %H:%M')}<br/>"
+                        f"<strong>Service / Order Details:</strong> {html.escape(details.strip() or CONVERSION_GOAL)}</p><hr/>"
                         f"<p style='font-size:12px;color:#64748b;'>Generated automatically by ASM DigPro AI Concierge. Open in any browser and press Ctrl+P to save as PDF.</p>"
                         f"</body></html>"
                     )
-                    st.download_button("🧾 Download Printable Receipt (Print / Save PDF)", data=_rcpt_html.encode("utf-8"), file_name=f"{{CLIENT_ID}}_receipt.html", mime="text/html", width="stretch")
+                    st.download_button("🧾 Download Printable Receipt (Print / Save PDF)", data=_rcpt_html.encode("utf-8"), file_name=f"{CLIENT_ID}_receipt.html", mime="text/html", width="stretch")
                 else:
                     st.error("We couldn't save your request just now. Please try again.")
                 try:
                     send_owner_email_alert(
                         owner_email=OWNER_EMAIL,
-                        subject=f"New Request: {{cust_name.strip()}} — {{BUSINESS_NAME}}",
+                        subject=f"New Request: {cust_name.strip()} — {BUSINESS_NAME}",
                         body_text=summary_text,
                     )
                 except Exception as error:
-                    print(f"Owner alert failed: {{type(error).__name__}}")
+                    print(f"Owner alert failed: {type(error).__name__}")
                 try:
                     render_global_confirmation_actions(
                         business_name=BUSINESS_NAME,
@@ -1382,11 +1382,11 @@ with tab_public:
                         appointment_dt=appt_dt,
                     )
                 except Exception as error:
-                    print(f"Confirmation actions failed: {{type(error).__name__}}")
+                    print(f"Confirmation actions failed: {type(error).__name__}")
                     st.info("Your request was received. The business will contact you.")
 
 with tab_owner:
-    st.subheader(f"📋 {{BUSINESS_NAME}} — Receptionist & Owner Portal")
+    st.subheader(f"📋 {BUSINESS_NAME} — Receptionist & Owner Portal")
     st.text_input("Enter Staff / Owner PIN:", type="password", key="owner_portal_pin")
     if owner_pin_entered:
         if owner_ok:
@@ -1399,18 +1399,18 @@ with tab_owner:
             if leads:
                 for idx, entry in enumerate(leads, start=1):
                     text_entry = str(entry)
-                    phone_match = re.search(r"\+?\d{{10,15}}", text_entry)
+                    phone_match = re.search(r"\+?\d{10,15}", text_entry)
                     cust_digits = re.sub(r"\D", "", phone_match.group(0)) if phone_match else ""
                     with st.container(border=True):
                         c_info, c_act = st.columns([3, 1])
                         with c_info:
-                            st.markdown(f"**Booking #{{idx}}**")
+                            st.markdown(f"**Booking #{idx}**")
                             st.write(text_entry)
                         with c_act:
                             if cust_digits:
                                 reply_url = build_whatsapp_link(
                                     cust_digits,
-                                    f"Hello! This is {{BUSINESS_NAME}} confirming your request ({{text_entry}}).",
+                                    f"Hello! This is {BUSINESS_NAME} confirming your request ({text_entry}).",
                                 )
                                 st.link_button("💬 Reply on WhatsApp", reply_url, width="stretch")
                 safe_rows = []
@@ -1418,16 +1418,16 @@ with tab_owner:
                     cell = str(x).replace('"', "'")
                     if cell.startswith(("=", "+", "-", "@")):
                         cell = "'" + cell
-                    safe_rows.append(f'{{i}},"{{cell}}"')
+                    safe_rows.append(f'{i},"{cell}"')
                 csv_data = "Booking_Number,Details\n" + "\n".join(safe_rows)
-                st.download_button("⬇️ Export Bookings (CSV / Excel)", data=csv_data.encode("utf-8"), file_name=f"{{CLIENT_ID}}_bookings.csv", mime="text/csv")
+                st.download_button("⬇️ Export Bookings (CSV / Excel)", data=csv_data.encode("utf-8"), file_name=f"{CLIENT_ID}_bookings.csv", mime="text/csv")
             else:
                 st.info("No bookings recorded yet.")
         else:
             st.error(owner_msg or "Incorrect Staff PIN.")
 
 if WHITE_LABEL:
-    footer_html = f'<div class="asm-footer">&copy; {{html.escape(BUSINESS_NAME)}} &bull; All Rights Reserved</div>'
+    footer_html = f'<div class="asm-footer">&copy; {html.escape(BUSINESS_NAME)} &bull; All Rights Reserved</div>'
 else:
     footer_html = (
         '<div class="asm-footer">'
@@ -1440,7 +1440,7 @@ st.markdown(footer_html, unsafe_allow_html=True)
 """
 
 
-r"""import datetime
+FULL_SUITE_TEMPLATE = r"""import datetime
 import hashlib
 import hmac
 import html
@@ -1469,11 +1469,11 @@ def _cached_sales_chart(dataframe, x_col, y_col=None):
 st.set_page_config(page_title=__PAGE_TITLE__, page_icon="🚀", layout="wide")
 st.markdown(
     '''<style>
-    @media (max-width: 768px) {{
-        input:not([type="checkbox"]):not([type="radio"]), textarea, select {{ font-size: 16px !important; min-height: 44px !important; }}
-        button, [role="tab"], .stLinkButton > a, summary {{ min-width: 44px !important; min-height: 44px !important; }}
-        [data-testid="stExpander"] summary {{ box-sizing: border-box !important; min-height: 44px !important; }}
-    }}
+    @media (max-width: 768px) {
+        input:not([type="checkbox"]):not([type="radio"]), textarea, select { font-size: 16px !important; min-height: 44px !important; }
+        button, [role="tab"], .stLinkButton > a, summary { min-width: 44px !important; min-height: 44px !important; }
+        [data-testid="stExpander"] summary { box-sizing: border-box !important; min-height: 44px !important; }
+    }
     </style>''',
     unsafe_allow_html=True,
 )
@@ -1524,24 +1524,24 @@ def call_groq_chat(system_prompt, messages, temperature=0.35, max_tokens=700):
     if not groq_key:
         return None
     chat_url = GROQ_CHAT_URL
-    headers = {{"Authorization": f"Bearer {{groq_key}}", "Content-Type": "application/json"}}
+    headers = {"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"}
     for m_name in GROQ_MODELS:
         try:
             res = requests.post(
                 chat_url,
                 headers=headers,
-                json={{
+                json={
                     "model": m_name,
-                    "messages": [{{"role": "system", "content": system_prompt}}] + messages,
+                    "messages": [{"role": "system", "content": system_prompt}] + messages,
                     "temperature": temperature,
                     "max_tokens": max_tokens,
-                }},
+                },
                 timeout=30,
             )
             if res.status_code == 200:
                 choices = res.json().get("choices") or []
-                first = next(iter(choices), {{}})
-                text = str(first.get("message", {{}}).get("content", "")).strip()
+                first = next(iter(choices), {})
+                text = str(first.get("message", {}).get("content", "")).strip()
                 if text:
                     return text
         except Exception:
@@ -1566,7 +1566,7 @@ PIN_WINDOW_SECONDS = 300
 def pin_matches(entered):
     # A deployment secret named <CLIENT_ID>_PIN (plain text) overrides the PIN built into this file.
     entered_bytes = str(entered).encode("utf-8")
-    override = get_secret(f"{{CLIENT_ID.upper()}}_PIN")
+    override = get_secret(f"{CLIENT_ID.upper()}_PIN")
     if override:
         return hmac.compare_digest(entered_bytes, override.encode("utf-8"))
     digest = hashlib.pbkdf2_hmac("sha256", entered_bytes, STAFF_PIN_SALT.encode("utf-8"), 200_000).hex()
@@ -1597,7 +1597,7 @@ def record_login_failure(attempt):
 
 @st.cache_resource
 def _rate_log():
-    return {{}}
+    return {}
 
 
 def allow_action(name, session_limit, shared_limit, window_seconds):
@@ -1621,7 +1621,7 @@ def save_memory(client_id, memory_type, content):
     try:
         result = save_shared_memory(client_id, memory_type, content)
     except Exception as error:
-        return False, f"Could not save ({{type(error).__name__}})."
+        return False, f"Could not save ({type(error).__name__})."
     if isinstance(result, tuple) and len(result) == 2:
         saved, message = bool(result[0]), str(result[1])
     else:
@@ -1644,7 +1644,7 @@ def load_public_memories(client_id, limit):
         )
         return [str(x) for x in (items or [])], str(source)
     except Exception as error:
-        return [], f"unavailable ({{type(error).__name__}})"
+        return [], f"unavailable ({type(error).__name__})"
 
 
 def transcribe_voice_note(audio_bytes: bytes, file_name: str = "voice.wav", mime_type: str = "audio/wav") -> str:
@@ -1670,9 +1670,9 @@ def transcribe_voice_note(audio_bytes: bytes, file_name: str = "voice.wav", mime
             try:
                 res = requests.post(
                     GROQ_CHAT_URL.replace("/chat/completions", "/audio/transcriptions"),
-                    headers={{"Authorization": f"Bearer {{groq_key}}"}},
-                    files={{"file": (fname, audio_bytes, mtype)}},
-                    data={{"model": w_model, "response_format": "json"}},
+                    headers={"Authorization": f"Bearer {groq_key}"},
+                    files={"file": (fname, audio_bytes, mtype)},
+                    data={"model": w_model, "response_format": "json"},
                     timeout=30,
                 )
                 if res.status_code == 200:
@@ -1683,10 +1683,10 @@ def transcribe_voice_note(audio_bytes: bytes, file_name: str = "voice.wav", mime
                 elif res.status_code in (500, 502, 503):
                     continue
                 else:
-                    st.session_state["voice_err_hint"] = f"Voice API status {{res.status_code}} — please try again or type."
+                    st.session_state["voice_err_hint"] = f"Voice API status {res.status_code} — please try again or type."
                     break
             except Exception as exc:
-                st.session_state["voice_err_hint"] = f"Voice network error ({{type(exc).__name__}}) — try typing below."
+                st.session_state["voice_err_hint"] = f"Voice network error ({type(exc).__name__}) — try typing below."
     return ""
 
 def synthesize_reply_audio(reply_text: str, lang_hint: str = ""):
@@ -1722,18 +1722,18 @@ def synthesize_reply_audio(reply_text: str, lang_hint: str = ""):
         return None
 
 def ask_concierge(messages, live_updates):
-    updates_block = "\n".join(f"- {{u}}" for u in live_updates) if live_updates else "- Standard hours and pricing apply."
+    updates_block = "\n".join(f"- {u}" for u in live_updates) if live_updates else "- Standard hours and pricing apply."
     _lang_directive = "Detect the exact language or Ghanaian dialect the customer writes in (English, Asante Twi, Akuapem Twi, Fante, Ga, Ewe, Dagbani, Hausa, Ghanaian Pidgin, French, Spanish, or Arabic) and reply 100% in that same language. If you do not recognize or support the language, reply in clear English by default."
     for _u in live_updates:
         if str(_u).startswith("IMPORTANT: Reply naturally in "):
             _lang_directive = str(_u) + " Write your entire response in that language."
             break
     system_prompt = (
-        f"CRITICAL LANGUAGE INSTRUCTION: {{_lang_directive}}\n"
-        f"You are the friendly, professional AI concierge for {{BUSINESS_NAME}} ({{INDUSTRY}}) in {{LOCATION}}.\n"
-        f"Services, Prices & Hours:\n{{SERVICES_INFO}}\n\n"
-        f"Live Business Updates & FAQs:\n{{updates_block}}\n\n"
-        f"Primary Goal: {{CONVERSION_GOAL}}. Answer directly using only the prices and details above, "
+        f"CRITICAL LANGUAGE INSTRUCTION: {_lang_directive}\n"
+        f"You are the friendly, professional AI concierge for {BUSINESS_NAME} ({INDUSTRY}) in {LOCATION}.\n"
+        f"Services, Prices & Hours:\n{SERVICES_INFO}\n\n"
+        f"Live Business Updates & FAQs:\n{updates_block}\n\n"
+        f"Primary Goal: {CONVERSION_GOAL}. Answer directly using only the prices and details above, "
         "and encourage visitors to use the booking form on the right to lock in their slot.\n"
         "Rules: You are an automated assistant. If the answer is not in the details above, say you are not sure "
         "and suggest contacting the business. Never invent prices, hours or availability. Do not give medical, "
@@ -1752,22 +1752,22 @@ def ask_concierge(messages, live_updates):
 
 def analyze_with_ai(summary_text, user_question, business_notes):
     sys_msg = (
-        f"You are the dedicated AI Data & Chart Analyst for {{BUSINESS_NAME}} ({{INDUSTRY}}) in {{LOCATION}}.\n"
-        f"Business Context:\n{{SERVICES_INFO}}\n\n"
-        f"Live Agency/Client Notes:\n{{business_notes}}\n\n"
+        f"You are the dedicated AI Data & Chart Analyst for {BUSINESS_NAME} ({INDUSTRY}) in {LOCATION}.\n"
+        f"Business Context:\n{SERVICES_INFO}\n\n"
+        f"Live Agency/Client Notes:\n{business_notes}\n\n"
         "Give clear, concise insights using bullet points and exact numbers from the spreadsheet summary. "
         "Use only numbers that appear in the summary, and say when something cannot be determined from it."
     )
     ai_insight = call_groq_chat(
         sys_msg,
-        [{{"role": "user", "content": f"Spreadsheet Summary:\n{{summary_text}}\n\nQuestion: {{user_question}}"}}],
+        [{"role": "user", "content": f"Spreadsheet Summary:\n{summary_text}\n\nQuestion: {user_question}"}],
         temperature=0.2,
         max_tokens=700,
     )
     return ai_insight or "AI insights are temporarily unavailable. Please try again later."
 
 client_link_html = (
-    f' &bull; <a href="{{html.escape(CLIENT_URL, quote=True)}}" target="_blank" '
+    f' &bull; <a href="{html.escape(CLIENT_URL, quote=True)}" target="_blank" '
     'style="color:#ffffff; text-decoration:underline; font-weight:600;">🌐 Official Page</a>'
     if CLIENT_URL
     else ""
@@ -1775,64 +1775,64 @@ client_link_html = (
 
 st.markdown(
     "<style>"
-    "#MainMenu {{visibility: hidden;}}"
-    "header[data-testid='stHeader'] {{background: transparent;}}"
-    "footer {{visibility: hidden;}}"
-    f".asm-hero {{padding: 24px 28px; border-radius: 16px; color: #ffffff; margin-bottom: 18px; background: linear-gradient(125deg, #0f172a 0%, #1e293b 45%, {{ACCENT_COLOR}} 100%);}}"
-    ".asm-footer {{margin-top: 36px; padding: 16px 0; border-top: 1px solid rgba(148, 163, 184, 0.22); text-align: center; font-size: 13px; color: #64748b;}}"
-    f".asm-footer a {{color: {{ACCENT_COLOR}}; text-decoration: none; font-weight: 600; margin: 0 8px;}}"
+    "#MainMenu {visibility: hidden;}"
+    "header[data-testid='stHeader'] {background: transparent;}"
+    "footer {visibility: hidden;}"
+    f".asm-hero {{padding: 24px 28px; border-radius: 16px; color: #ffffff; margin-bottom: 18px; background: linear-gradient(125deg, #0f172a 0%, #1e293b 45%, {ACCENT_COLOR} 100%);}}"
+    ".asm-footer {margin-top: 36px; padding: 16px 0; border-top: 1px solid rgba(148, 163, 184, 0.22); text-align: center; font-size: 13px; color: #64748b;}"
+    f".asm-footer a {{color: {ACCENT_COLOR}; text-decoration: none; font-weight: 600; margin: 0 8px;}}"
     '''
 /* === ASM Modern SaaS Chatbot Interface === */
-div[data-testid="stVerticalBlockBorderWrapper"] {{
+div[data-testid="stVerticalBlockBorderWrapper"] {
     background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(17, 24, 39, 0.98) 100%) !important;
     border: 1px solid rgba(20, 184, 166, 0.28) !important;
     border-radius: 18px !important;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35) !important;
     padding: 1rem 1.15rem !important;
-}}
-div[data-testid="stChatMessage"] {{
+}
+div[data-testid="stChatMessage"] {
     background: rgba(30, 41, 59, 0.65) !important;
     border: 1px solid rgba(148, 163, 184, 0.16) !important;
     border-radius: 16px !important;
     padding: 0.85rem 1rem !important;
     margin-bottom: 0.65rem !important;
     backdrop-filter: blur(8px);
-}}
-div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) {{
+}
+div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) {
     background: linear-gradient(135deg, rgba(13, 148, 136, 0.24), rgba(15, 118, 110, 0.18)) !important;
     border-color: rgba(20, 184, 166, 0.45) !important;
     margin-left: 2.5rem !important;
     flex-direction: row-reverse !important;
     text-align: right !important;
-}}
-div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {{
+}
+div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {
     margin-right: 1.5rem !important;
-}}
-div[data-testid="stColumn"] button[kind="secondary"] {{
+}
+div[data-testid="stColumn"] button[kind="secondary"] {
     border-radius: 999px !important;
     border: 1px solid rgba(20, 184, 166, 0.38) !important;
     background: rgba(13, 148, 136, 0.12) !important;
     color: #ccfbf1 !important;
     font-weight: 500 !important;
     transition: all 0.18s ease !important;
-}}
-div[data-testid="stColumn"] button[kind="secondary"]:hover {{
+}
+div[data-testid="stColumn"] button[kind="secondary"]:hover {
     background: rgba(13, 148, 136, 0.28) !important;
     border-color: #2dd4bf !important;
     transform: translateY(-1px);
-}}
-div[data-testid="stChatInput"] > div {{
+}
+div[data-testid="stChatInput"] > div {
     border-radius: 999px !important;
     border: 1px solid rgba(20, 184, 166, 0.45) !important;
     background: rgba(15, 23, 42, 0.95) !important;
     box-shadow: 0 4px 18px rgba(13, 148, 136, 0.15) !important;
-}}
+}
 
 </style>'''
     '<div class="asm-hero">'
-    f'<p style="margin:0; font-size:12px; font-weight:700;">🚀 PRO BUSINESS SUITE &bull; {{html.escape(INDUSTRY.upper())}}</p>'
-    f'<h1 style="margin:8px 0 4px; font-size:28px; color:#ffffff;">{{html.escape(BUSINESS_NAME)}}</h1>'
-    f'<p style="margin:0; font-size:14.5px; color:#e2e8f0;">📍 {{html.escape(LOCATION)}}{{client_link_html}} &bull; AI Customer Concierge &amp; Sales Analytics</p>'
+    f'<p style="margin:0; font-size:12px; font-weight:700;">🚀 PRO BUSINESS SUITE &bull; {html.escape(INDUSTRY.upper())}</p>'
+    f'<h1 style="margin:8px 0 4px; font-size:28px; color:#ffffff;">{html.escape(BUSINESS_NAME)}</h1>'
+    f'<p style="margin:0; font-size:14.5px; color:#e2e8f0;">📍 {html.escape(LOCATION)}{client_link_html} &bull; AI Customer Concierge &amp; Sales Analytics</p>'
     "</div>",
     unsafe_allow_html=True,
 )
@@ -1843,7 +1843,7 @@ owner_msg = ""
 if owner_pin_entered:
     wait_seconds = login_lock_remaining()
     if wait_seconds:
-        owner_msg = f"Too many wrong PIN attempts. Try again in about {{wait_seconds}} seconds."
+        owner_msg = f"Too many wrong PIN attempts. Try again in about {wait_seconds} seconds."
     elif pin_matches(owner_pin_entered):
         owner_ok = True
     else:
@@ -1851,7 +1851,7 @@ if owner_pin_entered:
         record_login_failure(owner_pin_entered)
 
 live_memories, mem_source = load_public_memories(CLIENT_ID, 15)
-notes_block = "\n".join(f"- {{n}}" for n in live_memories) if live_memories else "- None"
+notes_block = "\n".join(f"- {n}" for n in live_memories) if live_memories else "- None"
 
 tab_public, tab_analytics, tab_owner = st.tabs(
     ["💬 Chat & order", "📊 Analytics", "🔐 Owner"]
@@ -1864,7 +1864,7 @@ with tab_public:
         h_title.subheader("💬 Ask Our Virtual Concierge")
         if h_clear.button("🗑️ Clear", key="clear_chat_btn", width="stretch"):
             st.session_state["chat_history"] = [
-                {{"role": "assistant", "content": f"Welcome to {{BUSINESS_NAME}}! How can I help you today?"}}
+                {"role": "assistant", "content": f"Welcome to {BUSINESS_NAME}! How can I help you today?"}
             ]
             st.rerun()
         q1, q2, q3 = st.columns(3)
@@ -1878,7 +1878,7 @@ with tab_public:
 
         st.session_state.setdefault(
             "chat_history",
-            [{{"role": "assistant", "content": f"Welcome to {{BUSINESS_NAME}}! How can I help you today?"}}],
+            [{"role": "assistant", "content": f"Welcome to {BUSINESS_NAME}! How can I help you today?"}],
         )
         box = st.container(height=340)
         with box:
@@ -1911,7 +1911,7 @@ with tab_public:
         active_prompt = _raw_cand if len(re.sub(r'[\W_]+', '', _raw_cand)) >= 2 else None
         active_prompt = active_prompt[:500] if active_prompt else active_prompt
         if active_prompt:
-            st.session_state["chat_history"].append({{"role": "user", "content": active_prompt}})
+            st.session_state["chat_history"].append({"role": "user", "content": active_prompt})
             with box:
                 st.chat_message("user", avatar="👤").write(active_prompt)
                 with st.chat_message("assistant", avatar="🤖"):
@@ -1930,14 +1930,14 @@ with tab_public:
                             else:
                                 st.session_state["last_reply_audio"] = None
                                 st.session_state["last_reply_tts_text"] = re.sub(r"[\*#_`>\[\]]+", "", reply)[:320]
-            st.session_state["chat_history"].append({{"role": "assistant", "content": reply}})
+            st.session_state["chat_history"].append({"role": "assistant", "content": reply})
         if st.session_state.get("last_reply_audio"):
             st.audio(st.session_state["last_reply_audio"], format="audio/mp3")
         elif st.session_state.get("last_reply_tts_text"):
             import json as _json
             _spoken = _json.dumps(st.session_state["last_reply_tts_text"]).replace("<", "\\u003c")
             st.html(
-                f"<script>try{{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance({{_spoken}});u.rate=1.0;window.speechSynthesis.speak(u);}}catch(e){{}}</script>",
+                f"<script>try{{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance({_spoken});u.rate=1.0;window.speechSynthesis.speak(u);}}catch(e){{}}</script>",
                 unsafe_allow_javascript=True,
             )
             st.session_state["last_reply_tts_text"] = ""
@@ -1945,7 +1945,7 @@ with tab_public:
         _wa_d = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
         if _last_a and _wa_d and len(st.session_state.get("chat_history", [])) > 1:
             _q_wa = build_whatsapp_link(
-                _wa_d, f"Hi {{BUSINESS_NAME}}, following up on: {{_last_a[:220]}}"
+                _wa_d, f"Hi {BUSINESS_NAME}, following up on: {_last_a[:220]}"
             )
             st.link_button("📲 Continue This Inquiry on WhatsApp", _q_wa, width="stretch")
 
@@ -1959,24 +1959,24 @@ with tab_public:
         if wa_clean:
             direct_wa = build_whatsapp_link(
                 wa_clean,
-                f"Hello {{BUSINESS_NAME}}, I have a question from your website.",
+                f"Hello {BUSINESS_NAME}, I have a question from your website.",
             )
             st.link_button("📲 Prefer WhatsApp? Chat With Us Directly", direct_wa, width="stretch")
 
     with col_form:
-        st.subheader(f"📅 {{CONVERSION_GOAL}}")
+        st.subheader(f"📅 {CONVERSION_GOAL}")
         with st.container(border=True):
             st.markdown("**Services & Hours**")
             st.markdown(SERVICES_INFO)
 
-        st.caption(f"Your details are used only to respond to this request. Contact {{BUSINESS_NAME}} to ask for them to be removed.")
+        st.caption(f"Your details are used only to respond to this request. Contact {BUSINESS_NAME} to ask for them to be removed.")
         with st.form("booking_form", clear_on_submit=False):
             cust_name = st.text_input("Full Name", max_chars=80)
             cust_phone = st.text_input("International Phone / WhatsApp (e.g. 055... or +44...)", max_chars=30)
             pref_date = st.date_input("Preferred Date", value=datetime.date.today() + datetime.timedelta(days=1), min_value=datetime.date.today())
             pref_time = st.time_input("Preferred Time", value=datetime.time(10, 0))
             details = st.text_area("Service & Notes", height=90, max_chars=500)
-            consent = st.checkbox(f"I agree that {{BUSINESS_NAME}} may store my name and phone number to respond to this request.", key="booking_consent")
+            consent = st.checkbox(f"I agree that {BUSINESS_NAME} may store my name and phone number to respond to this request.", key="booking_consent")
             submitted = st.form_submit_button("✅ Confirm & Continue", width="stretch")
 
         if submitted:
@@ -1991,37 +1991,37 @@ with tab_public:
                 st.warning("Too many requests right now. Please contact us on WhatsApp instead.")
             else:
                 intl_phone = normalize_international_phone(cust_phone, default_country_code="233")
-                formatted_phone = f"+{{intl_phone}}" if intl_phone else cust_phone.strip()
+                formatted_phone = f"+{intl_phone}" if intl_phone else cust_phone.strip()
                 appt_dt = datetime.datetime.combine(pref_date, pref_time)
                 summary_text = (
-                    f"Name: {{cust_name.strip()}} | Phone: {{formatted_phone}} | "
-                    f"Date: {{appt_dt.strftime('%Y-%m-%d %H:%M')}} | Details: {{details.strip() or 'General inquiry'}}"
+                    f"Name: {cust_name.strip()} | Phone: {formatted_phone} | "
+                    f"Date: {appt_dt.strftime('%Y-%m-%d %H:%M')} | Details: {details.strip() or 'General inquiry'}"
                 )
                 ok, backend_msg = save_memory(CLIENT_ID, "lead_log", summary_text)
                 if ok:
                     st.success("Your request has been received.")
                     _rcpt_html = (
                         f"<html><body style='font-family:Arial,sans-serif;max-width:520px;margin:24px auto;padding:20px;border:1px solid #cbd5e1;border-radius:12px;'>"
-                        f"<h2 style='margin:0 0 6px;color:#0f172a;'>{{html.escape(BUSINESS_NAME)}}</h2>"
-                        f"<p style='margin:0 0 14px;color:#475569;font-size:13px;'>{{html.escape(LOCATION)}} &bull; Official Booking &amp; Order Receipt</p><hr/>"
-                        f"<p><strong>Customer:</strong> {{html.escape(cust_name.strip())}}<br/>"
-                        f"<strong>Phone / WhatsApp:</strong> {{html.escape(formatted_phone)}}<br/>"
-                        f"<strong>Scheduled Date &amp; Time:</strong> {{appt_dt.strftime('%Y-%m-%d %H:%M')}}<br/>"
-                        f"<strong>Service / Order Details:</strong> {{html.escape(details.strip() or CONVERSION_GOAL)}}</p><hr/>"
+                        f"<h2 style='margin:0 0 6px;color:#0f172a;'>{html.escape(BUSINESS_NAME)}</h2>"
+                        f"<p style='margin:0 0 14px;color:#475569;font-size:13px;'>{html.escape(LOCATION)} &bull; Official Booking &amp; Order Receipt</p><hr/>"
+                        f"<p><strong>Customer:</strong> {html.escape(cust_name.strip())}<br/>"
+                        f"<strong>Phone / WhatsApp:</strong> {html.escape(formatted_phone)}<br/>"
+                        f"<strong>Scheduled Date &amp; Time:</strong> {appt_dt.strftime('%Y-%m-%d %H:%M')}<br/>"
+                        f"<strong>Service / Order Details:</strong> {html.escape(details.strip() or CONVERSION_GOAL)}</p><hr/>"
                         f"<p style='font-size:12px;color:#64748b;'>Generated automatically by ASM DigPro AI Concierge. Open in any browser and press Ctrl+P to save as PDF.</p>"
                         f"</body></html>"
                     )
-                    st.download_button("🧾 Download Printable Receipt (Print / Save PDF)", data=_rcpt_html.encode("utf-8"), file_name=f"{{CLIENT_ID}}_receipt.html", mime="text/html", width="stretch")
+                    st.download_button("🧾 Download Printable Receipt (Print / Save PDF)", data=_rcpt_html.encode("utf-8"), file_name=f"{CLIENT_ID}_receipt.html", mime="text/html", width="stretch")
                 else:
                     st.error("We couldn't save your request just now. Please try again.")
                 try:
                     send_owner_email_alert(
                         owner_email=OWNER_EMAIL,
-                        subject=f"New Request: {{cust_name.strip()}} — {{BUSINESS_NAME}}",
+                        subject=f"New Request: {cust_name.strip()} — {BUSINESS_NAME}",
                         body_text=summary_text,
                     )
                 except Exception as error:
-                    print(f"Owner alert failed: {{type(error).__name__}}")
+                    print(f"Owner alert failed: {type(error).__name__}")
                 try:
                     render_global_confirmation_actions(
                         business_name=BUSINESS_NAME,
@@ -2033,7 +2033,7 @@ with tab_public:
                         appointment_dt=appt_dt,
                     )
                 except Exception as error:
-                    print(f"Confirmation actions failed: {{type(error).__name__}}")
+                    print(f"Confirmation actions failed: {type(error).__name__}")
                     st.info("Your request was received. The business will contact you.")
 
 with tab_analytics:
@@ -2072,12 +2072,12 @@ with tab_analytics:
                 else:
                     with st.spinner("Reading the uploaded report..."):
                         df = _cached_sales_upload(uploaded.name, upload_bytes)
-                    st.session_state["sales_upload_cache"] = {{
+                    st.session_state["sales_upload_cache"] = {
                         "fingerprint": upload_fingerprint,
                         "dataframe": df,
-                    }}
+                    }
             except (EmptySalesUploadError, ValueError, OSError, ImportError) as read_err:
-                st.error(f"Could not read the uploaded report: {{read_err}}")
+                st.error(f"Could not read the uploaded report: {read_err}")
                 df = pd.DataFrame()
                 read_failed = True
 
@@ -2090,7 +2090,7 @@ with tab_analytics:
                 chart_type = c_type.selectbox("Chart Type:", ["Bar Chart", "Line Chart", "Area Chart"])
 
                 k1, k2, k3, k4 = st.columns(4)
-                k1.metric("📄 Total Records", f"{{len(df):,}}")
+                k1.metric("📄 Total Records", f"{len(df):,}")
                 if num_cols and y_col in num_cols:
                     total_val = df[y_col].sum()
                     avg_val = df[y_col].mean()
@@ -2103,9 +2103,9 @@ with tab_analytics:
                         if "USD" in str(y_col).upper()
                         else ""
                     )
-                    k2.metric(f"💰 Total {{y_col}}", f"{{currency_prefix}}{{total_val:,.2f}}")
-                    k3.metric(f"📊 Average {{y_col}}", f"{{currency_prefix}}{{avg_val:,.2f}}")
-                    k4.metric(f"🏆 Top {{x_col}}", top_cat[:24])
+                    k2.metric(f"💰 Total {y_col}", f"{currency_prefix}{total_val:,.2f}")
+                    k3.metric(f"📊 Average {y_col}", f"{currency_prefix}{avg_val:,.2f}")
+                    k4.metric(f"🏆 Top {x_col}", top_cat[:24])
                     chart_df = _cached_sales_chart(df, x_col, y_col)
                     if chart_type == "Bar Chart":
                         st.bar_chart(chart_df, width="stretch")
@@ -2133,10 +2133,10 @@ with tab_analytics:
                 active_q = custom_q.strip() or preset_q
                 if active_q:
                     stats_context = (
-                        f"Columns: {{all_cols}}\nRow count: {{len(df)}}\n"
-                        f"Numeric summary:\n{{df.describe(include='all').to_string()[:2500]}}\n\n"
-                        f"Top grouped totals ({{y_col}} by {{x_col}}):\n"
-                        f"{{df.groupby(x_col)[y_col].sum().head(15).to_string() if (num_cols and y_col in num_cols) else df[x_col].value_counts().head(15).to_string()}}"
+                        f"Columns: {all_cols}\nRow count: {len(df)}\n"
+                        f"Numeric summary:\n{df.describe(include='all').to_string()[:2500]}\n\n"
+                        f"Top grouped totals ({y_col} by {x_col}):\n"
+                        f"{df.groupby(x_col)[y_col].sum().head(15).to_string() if (num_cols and y_col in num_cols) else df[x_col].value_counts().head(15).to_string()}"
                     )
                     with st.spinner("Analyzing spreadsheet..."):
                         insight = (
@@ -2150,10 +2150,10 @@ with tab_analytics:
                     if wa_digits:
                         wa_summary_url = build_whatsapp_link(
                             wa_digits,
-                            f"📊 {{BUSINESS_NAME}} AI Report:\n{{insight[:700]}}",
+                            f"📊 {BUSINESS_NAME} AI Report:\n{insight[:700]}",
                         )
                         st.link_button("📲 Share Executive Summary on WhatsApp", wa_summary_url)
-                    save_memory(CLIENT_ID, "analyst_log", f"File: {{uploaded.name}} | Q: {{active_q[:120]}} -> {{insight[:240]}}")
+                    save_memory(CLIENT_ID, "analyst_log", f"File: {uploaded.name} | Q: {active_q[:120]} -> {insight[:240]}")
 
                 with st.expander("📋 Preview Raw Spreadsheet Rows", expanded=False):
                     st.dataframe(df, width="stretch")
@@ -2164,7 +2164,7 @@ with tab_analytics:
             st.info("Upload a CSV or Excel file above to view live KPIs, charts, and AI executive insights.")
 
 with tab_owner:
-    st.subheader(f"📋 {{BUSINESS_NAME}} — Receptionist & Owner Portal")
+    st.subheader(f"📋 {BUSINESS_NAME} — Receptionist & Owner Portal")
     st.text_input("Enter Staff / Owner PIN:", type="password", key="owner_portal_pin")
     if owner_pin_entered:
         if owner_ok:
@@ -2177,18 +2177,18 @@ with tab_owner:
             if leads:
                 for idx, entry in enumerate(leads, start=1):
                     text_entry = str(entry)
-                    phone_match = re.search(r"\+?\d{{10,15}}", text_entry)
+                    phone_match = re.search(r"\+?\d{10,15}", text_entry)
                     cust_digits = re.sub(r"\D", "", phone_match.group(0)) if phone_match else ""
                     with st.container(border=True):
                         c_info, c_act = st.columns([3, 1])
                         with c_info:
-                            st.markdown(f"**Booking #{{idx}}**")
+                            st.markdown(f"**Booking #{idx}**")
                             st.write(text_entry)
                         with c_act:
                             if cust_digits:
                                 reply_url = build_whatsapp_link(
                                     cust_digits,
-                                    f"Hello! This is {{BUSINESS_NAME}} confirming your request ({{text_entry}}).",
+                                    f"Hello! This is {BUSINESS_NAME} confirming your request ({text_entry}).",
                                 )
                                 st.link_button("💬 Reply on WhatsApp", reply_url, width="stretch")
                 safe_rows = []
@@ -2196,16 +2196,16 @@ with tab_owner:
                     cell = str(x).replace('"', "'")
                     if cell.startswith(("=", "+", "-", "@")):
                         cell = "'" + cell
-                    safe_rows.append(f'{{i}},"{{cell}}"')
+                    safe_rows.append(f'{i},"{cell}"')
                 csv_data = "Booking_Number,Details\n" + "\n".join(safe_rows)
-                st.download_button("⬇️ Export Bookings (CSV / Excel)", data=csv_data.encode("utf-8"), file_name=f"{{CLIENT_ID}}_bookings.csv", mime="text/csv")
+                st.download_button("⬇️ Export Bookings (CSV / Excel)", data=csv_data.encode("utf-8"), file_name=f"{CLIENT_ID}_bookings.csv", mime="text/csv")
             else:
                 st.info("No bookings recorded yet.")
         else:
             st.error(owner_msg or "Incorrect Staff PIN.")
 
 if WHITE_LABEL:
-    footer_html = f'<div class="asm-footer">&copy; {{html.escape(BUSINESS_NAME)}} &bull; All Rights Reserved</div>'
+    footer_html = f'<div class="asm-footer">&copy; {html.escape(BUSINESS_NAME)} &bull; All Rights Reserved</div>'
 else:
     footer_html = (
         '<div class="asm-footer">'
@@ -2217,7 +2217,7 @@ else:
 st.markdown(footer_html, unsafe_allow_html=True)
 """
 
-r"""import hashlib
+CHART_ANALYST_TEMPLATE = r"""import hashlib
 import hmac
 import html
 import os
@@ -2248,13 +2248,13 @@ st.markdown(
         color-scheme: dark !important;
         -webkit-text-size-adjust: 100%;
     }}
-    @media (max-width: 768px) {{
-        .block-container {{ padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100% !important; min-width: 0 !important; }}
-        input, textarea, select {{ font-size: 16px !important; }}
-        button, [role="tab"], .stLinkButton > a, summary {{ min-width: 44px !important; min-height: 44px !important; }}
-        [data-testid="stExpander"] summary {{ box-sizing: border-box !important; min-height: 44px !important; }}
-        [data-testid="stHorizontalBlock"] {{ flex-direction: column !important; }} [data-testid="stColumn"] {{ width: 100% !important; flex: 1 1 100% !important; }}
-    }}
+    @media (max-width: 768px) {
+        .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100% !important; min-width: 0 !important; }
+        input, textarea, select { font-size: 16px !important; }
+        button, [role="tab"], .stLinkButton > a, summary { min-width: 44px !important; min-height: 44px !important; }
+        [data-testid="stExpander"] summary { box-sizing: border-box !important; min-height: 44px !important; }
+        [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="stColumn"] { width: 100% !important; flex: 1 1 100% !important; }
+    }
     </style>''',
     unsafe_allow_html=True,
 )
@@ -2307,7 +2307,7 @@ PIN_WINDOW_SECONDS = 300
 def pin_matches(entered):
     # A deployment secret named <CLIENT_ID>_PIN (plain text) overrides the PIN built into this file.
     entered_bytes = str(entered).encode("utf-8")
-    override = get_secret(f"{{CLIENT_ID.upper()}}_PIN")
+    override = get_secret(f"{CLIENT_ID.upper()}_PIN")
     if override:
         return hmac.compare_digest(entered_bytes, override.encode("utf-8"))
     digest = hashlib.pbkdf2_hmac("sha256", entered_bytes, STAFF_PIN_SALT.encode("utf-8"), 200_000).hex()
@@ -2338,7 +2338,7 @@ def record_login_failure(attempt):
 
 @st.cache_resource
 def _rate_log():
-    return {{}}
+    return {}
 
 
 def allow_action(name, session_limit, shared_limit, window_seconds):
@@ -2362,7 +2362,7 @@ def save_memory(client_id, memory_type, content):
     try:
         result = save_shared_memory(client_id, memory_type, content)
     except Exception as error:
-        return False, f"Could not save ({{type(error).__name__}})."
+        return False, f"Could not save ({type(error).__name__})."
     if isinstance(result, tuple) and len(result) == 2:
         saved, message = bool(result[0]), str(result[1])
     else:
@@ -2385,7 +2385,7 @@ def load_public_memories(client_id, limit):
         )
         return [str(x) for x in (items or [])], str(source)
     except Exception as error:
-        return [], f"unavailable ({{type(error).__name__}})"
+        return [], f"unavailable ({type(error).__name__})"
 
 
 def analyze_with_ai(summary_text, user_question, business_notes):
@@ -2393,29 +2393,29 @@ def analyze_with_ai(summary_text, user_question, business_notes):
     if not groq_key:
         return "AI insights are temporarily unavailable. Please try again later."
     url = GROQ_CHAT_URL
-    headers = {{"Authorization": f"Bearer {{groq_key}}", "Content-Type": "application/json"}}
+    headers = {"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"}
     sys_msg = (
-        f"You are the dedicated AI Data & Chart Analyst for {{BUSINESS_NAME}} ({{INDUSTRY}}) in {{LOCATION}}.\n"
-        f"Business Context:\n{{SERVICES_INFO}}\n\n"
-        f"Live Agency/Client Notes:\n{{business_notes}}\n\n"
+        f"You are the dedicated AI Data & Chart Analyst for {BUSINESS_NAME} ({INDUSTRY}) in {LOCATION}.\n"
+        f"Business Context:\n{SERVICES_INFO}\n\n"
+        f"Live Agency/Client Notes:\n{business_notes}\n\n"
         "Give clear, concise insights using bullet points and exact numbers from the spreadsheet summary. "
         "Use only numbers that appear in the summary, and say when something cannot be determined from it."
     )
-    payload = {{
+    payload = {
         "model": GROQ_MODELS[0],
         "messages": [
-            {{"role": "system", "content": sys_msg}},
-            {{"role": "user", "content": f"Spreadsheet Summary:\n{{summary_text}}\n\nQuestion: {{user_question}}"}},
+            {"role": "system", "content": sys_msg},
+            {"role": "user", "content": f"Spreadsheet Summary:\n{summary_text}\n\nQuestion: {user_question}"},
         ],
         "temperature": 0.2,
         "max_tokens": 700,
-    }}
+    }
     try:
         res = requests.post(url, headers=headers, json=payload, timeout=30)
         if res.status_code == 200:
             choices = res.json().get("choices") or []
-            first = next(iter(choices), {{}})
-            return str(first.get("message", {{}}).get("content", "")).strip() or "No insight returned."
+            first = next(iter(choices), {})
+            return str(first.get("message", {}).get("content", "")).strip() or "No insight returned."
         logging.warning("AI insight request failed with HTTP %s.", res.status_code)
         return "AI insights are temporarily unavailable. Please try again later."
     except Exception as err:
@@ -2423,7 +2423,7 @@ def analyze_with_ai(summary_text, user_question, business_notes):
         return "AI insights are temporarily unavailable. Please try again later."
 
 client_link_html = (
-       f' &bull; <a href="{{html.escape(CLIENT_URL, quote=True)}}" target="_blank" '
+       f' &bull; <a href="{html.escape(CLIENT_URL, quote=True)}" target="_blank" '
        'style="color:#ffffff; text-decoration:underline; font-weight:600;">🌐 Official Page</a>'
        if CLIENT_URL
        else ""
@@ -2431,64 +2431,64 @@ client_link_html = (
                
 st.markdown(
     "<style>"
-    "#MainMenu {{visibility: hidden;}}"
-    "header[data-testid='stHeader'] {{background: transparent;}}"
-    "footer {{visibility: hidden;}}"
-    f".bi-hero {{padding: 22px 26px; border-radius: 16px; color: #ffffff; margin-bottom: 18px; background: linear-gradient(125deg, #0f172a 0%, #1e293b 48%, {{ACCENT_COLOR}} 100%);}}"
-    ".asm-footer {{margin-top: 36px; padding: 16px 0; border-top: 1px solid rgba(148, 163, 184, 0.22); text-align: center; font-size: 13px; color: #64748b;}}"
-    f".asm-footer a {{color: {{ACCENT_COLOR}}; text-decoration: none; font-weight: 600; margin: 0 8px;}}"
+    "#MainMenu {visibility: hidden;}"
+    "header[data-testid='stHeader'] {background: transparent;}"
+    "footer {visibility: hidden;}"
+    f".bi-hero {{padding: 22px 26px; border-radius: 16px; color: #ffffff; margin-bottom: 18px; background: linear-gradient(125deg, #0f172a 0%, #1e293b 48%, {ACCENT_COLOR} 100%);}}"
+    ".asm-footer {margin-top: 36px; padding: 16px 0; border-top: 1px solid rgba(148, 163, 184, 0.22); text-align: center; font-size: 13px; color: #64748b;}"
+    f".asm-footer a {{color: {ACCENT_COLOR}; text-decoration: none; font-weight: 600; margin: 0 8px;}}"
     '''
 /* === ASM Modern SaaS Chatbot Interface === */
-div[data-testid="stVerticalBlockBorderWrapper"] {{
+div[data-testid="stVerticalBlockBorderWrapper"] {
     background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(17, 24, 39, 0.98) 100%) !important;
     border: 1px solid rgba(20, 184, 166, 0.28) !important;
     border-radius: 18px !important;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35) !important;
     padding: 1rem 1.15rem !important;
-}}
-div[data-testid="stChatMessage"] {{
+}
+div[data-testid="stChatMessage"] {
     background: rgba(30, 41, 59, 0.65) !important;
     border: 1px solid rgba(148, 163, 184, 0.16) !important;
     border-radius: 16px !important;
     padding: 0.85rem 1rem !important;
     margin-bottom: 0.65rem !important;
     backdrop-filter: blur(8px);
-}}
-div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) {{
+}
+div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) {
     background: linear-gradient(135deg, rgba(13, 148, 136, 0.24), rgba(15, 118, 110, 0.18)) !important;
     border-color: rgba(20, 184, 166, 0.45) !important;
     margin-left: 2.5rem !important;
     flex-direction: row-reverse !important;
     text-align: right !important;
-}}
-div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {{
+}
+div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {
     margin-right: 1.5rem !important;
-}}
-div[data-testid="stColumn"] button[kind="secondary"] {{
+}
+div[data-testid="stColumn"] button[kind="secondary"] {
     border-radius: 999px !important;
     border: 1px solid rgba(20, 184, 166, 0.38) !important;
     background: rgba(13, 148, 136, 0.12) !important;
     color: #ccfbf1 !important;
     font-weight: 500 !important;
     transition: all 0.18s ease !important;
-}}
-div[data-testid="stColumn"] button[kind="secondary"]:hover {{
+}
+div[data-testid="stColumn"] button[kind="secondary"]:hover {
     background: rgba(13, 148, 136, 0.28) !important;
     border-color: #2dd4bf !important;
     transform: translateY(-1px);
-}}
-div[data-testid="stChatInput"] > div {{
+}
+div[data-testid="stChatInput"] > div {
     border-radius: 999px !important;
     border: 1px solid rgba(20, 184, 166, 0.45) !important;
     background: rgba(15, 23, 42, 0.95) !important;
     box-shadow: 0 4px 18px rgba(13, 148, 136, 0.15) !important;
-}}
+}
 
 </style>'''
     '<div class="bi-hero">'
-    f'<p style="margin:0; font-size:11px; font-weight:700;">📊 {{html.escape(BUSINESS_NAME.upper())}} &bull; AI DATA ANALYST</p>'
-    f'<h1 style="margin: 8px 0 4px; font-size: 27px; color: #ffffff;">{{html.escape(BUSINESS_NAME)}} — Chart &amp; Data Studio</h1>'
-    f'<p style="margin: 0; font-size: 14px; color: #e2e8f0;">📍 {{html.escape(LOCATION)}}{{client_link_html}} &bull; Upload CSV or Excel reports for instant KPIs, charts, and AI analysis.</p>'
+    f'<p style="margin:0; font-size:11px; font-weight:700;">📊 {html.escape(BUSINESS_NAME.upper())} &bull; AI DATA ANALYST</p>'
+    f'<h1 style="margin: 8px 0 4px; font-size: 27px; color: #ffffff;">{html.escape(BUSINESS_NAME)} — Chart &amp; Data Studio</h1>'
+    f'<p style="margin: 0; font-size: 14px; color: #e2e8f0;">📍 {html.escape(LOCATION)}{client_link_html} &bull; Upload CSV or Excel reports for instant KPIs, charts, and AI analysis.</p>'
     "</div>",
     unsafe_allow_html=True,
 )
@@ -2499,7 +2499,7 @@ if not st.session_state.get("chart_unlocked"):
     )
     wait_seconds = login_lock_remaining()
     if entered_pin and wait_seconds:
-        st.error(f"Too many wrong PIN attempts. Try again in about {{wait_seconds}} seconds.")
+        st.error(f"Too many wrong PIN attempts. Try again in about {wait_seconds} seconds.")
     elif entered_pin and pin_matches(entered_pin):
         st.session_state["chart_unlocked"] = True
         st.rerun()
@@ -2511,7 +2511,7 @@ if not st.session_state.get("chart_unlocked"):
 if holds_secret_key():
     st.warning("⚠️ This app is using the database MASTER key. That is fine on your own laptop for testing, but never deploy it for a client this way. Use the public key plus the client token made in the studio (see README.md).")
 live_notes, mem_src = load_public_memories(CLIENT_ID, 10)
-notes_block = "\n".join(f"- {{n}}" for n in live_notes) if live_notes else "- None"
+notes_block = "\n".join(f"- {n}" for n in live_notes) if live_notes else "- None"
 
 st.sidebar.header("📂 1. Upload Spreadsheet")
 uploaded = st.sidebar.file_uploader("Choose CSV or Excel (.xlsx):", type=["csv", "xlsx"])
@@ -2530,7 +2530,7 @@ st.sidebar.download_button(
     file_name="sample_business_sales.csv",
     mime="text/csv",
 )
-st.sidebar.caption(f"🗄️ Synced Context: **{{mem_src}}**")
+st.sidebar.caption(f"🗄️ Synced Context: **{mem_src}**")
 
 if not uploaded:
     st.session_state.pop("sales_upload_cache", None)
@@ -2551,12 +2551,12 @@ try:
     else:
         with st.spinner("Reading the uploaded report..."):
             df = _cached_sales_upload(uploaded.name, upload_bytes)
-        st.session_state["sales_upload_cache"] = {{
+        st.session_state["sales_upload_cache"] = {
             "fingerprint": upload_fingerprint,
             "dataframe": df,
-        }}
+        }
 except (EmptySalesUploadError, ValueError, OSError, ImportError) as read_err:
-    st.error(f"Could not read the uploaded report: {{read_err}}")
+    st.error(f"Could not read the uploaded report: {read_err}")
     st.stop()
 
 if df.empty:
@@ -2573,7 +2573,7 @@ y_col = st.sidebar.selectbox("Metric / Value (Y-Axis):", num_cols if num_cols el
 chart_type = st.sidebar.radio("Chart Visualization:", ["Bar Chart", "Line Chart", "Area Chart"])
 
 k1, k2, k3, k4 = st.columns(4)
-k1.metric("📄 Total Records", f"{{len(df):,}}")
+k1.metric("📄 Total Records", f"{len(df):,}")
 
 if num_cols and y_col in num_cols:
     total_val = df[y_col].sum()
@@ -2587,9 +2587,9 @@ if num_cols and y_col in num_cols:
         if "USD" in str(y_col).upper()
         else ""
     )
-    k2.metric(f"💰 Total {{y_col}}", f"{{currency_prefix}}{{total_val:,.2f}}")
-    k3.metric(f"📊 Average {{y_col}}", f"{{currency_prefix}}{{avg_val:,.2f}}")
-    k4.metric(f"🏆 Top {{x_col}}", top_cat[:24])
+    k2.metric(f"💰 Total {y_col}", f"{currency_prefix}{total_val:,.2f}")
+    k3.metric(f"📊 Average {y_col}", f"{currency_prefix}{avg_val:,.2f}")
+    k4.metric(f"🏆 Top {x_col}", top_cat[:24])
 else:
     k2.metric("🔢 Columns", len(all_cols))
     k3.metric("🏷️ Unique Categories", df[x_col].nunique())
@@ -2600,7 +2600,7 @@ st.divider()
 tab_chart, tab_ai, tab_data = st.tabs(["📈 Charts", "🤖 AI analyst", "📋 Data"])
 
 with tab_chart:
-    st.subheader(f"{{y_col}} by {{x_col}}")
+    st.subheader(f"{y_col} by {x_col}")
     if num_cols and y_col in num_cols:
         chart_df = _cached_sales_chart(df, x_col, y_col)
         if chart_type == "Bar Chart":
@@ -2632,10 +2632,10 @@ with tab_ai:
 
     if active_q:
         stats_context = (
-            f"Columns: {{all_cols}}\nRow count: {{len(df)}}\n"
-            f"Numeric summary:\n{{df.describe(include='all').to_string()[:2500]}}\n\n"
-            f"Top grouped totals ({{y_col}} by {{x_col}}):\n"
-            f"{{df.groupby(x_col)[y_col].sum().head(15).to_string() if (num_cols and y_col in num_cols) else df[x_col].value_counts().head(15).to_string()}}"
+            f"Columns: {all_cols}\nRow count: {len(df)}\n"
+            f"Numeric summary:\n{df.describe(include='all').to_string()[:2500]}\n\n"
+            f"Top grouped totals ({y_col} by {x_col}):\n"
+            f"{df.groupby(x_col)[y_col].sum().head(15).to_string() if (num_cols and y_col in num_cols) else df[x_col].value_counts().head(15).to_string()}"
         )
         with st.spinner("Analyzing spreadsheet..."):
             insight = (
@@ -2648,7 +2648,7 @@ with tab_ai:
         save_memory(
             CLIENT_ID,
             "analyst_log",
-            f"File: {{uploaded.name}} | Q: {{active_q[:120]}} -> {{insight[:240]}}",
+            f"File: {uploaded.name} | Q: {active_q[:120]} -> {insight[:240]}",
         )
 
 with tab_data:
@@ -2656,7 +2656,7 @@ with tab_data:
     st.dataframe(df, width="stretch", height=380)
 
 if WHITE_LABEL:
-    footer_html = f'<div class="asm-footer">&copy; {{html.escape(BUSINESS_NAME)}} &bull; All Rights Reserved</div>'
+    footer_html = f'<div class="asm-footer">&copy; {html.escape(BUSINESS_NAME)} &bull; All Rights Reserved</div>'
 else:
     footer_html = (
         '<div class="asm-footer">'
