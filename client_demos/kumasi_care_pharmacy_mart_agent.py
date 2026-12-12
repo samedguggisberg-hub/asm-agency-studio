@@ -28,7 +28,17 @@ st.markdown(
         .stCheckbox label, .stRadio label { min-height: 44px !important; }
         [data-testid="stHorizontalBlock"] { flex-direction: column !important; } [data-testid="stColumn"] { width: 100% !important; flex: 1 1 100% !important; }
     }
-    </style>''',
+    
+[data-testid="stHeader"] {
+    background: #090d16 !important;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+    z-index: 999 !important;
+}
+.block-container {
+    padding-top: 3.4rem !important;
+}
+
+</style>''',
     unsafe_allow_html=True,
 )
 
@@ -591,8 +601,6 @@ with tab_public:
                                 st.session_state["last_reply_audio"] = None
                                 st.session_state["last_reply_tts_text"] = re.sub(r"[\*#_`>\[\]]+", "", reply)[:320]
             st.session_state["chat_history"].append({"role": "assistant", "content": reply})
-        if st.session_state.get("last_reply_audio"):
-            st.audio(st.session_state["last_reply_audio"], format="audio/mp3")
         elif st.session_state.get("last_reply_tts_text"):
             import json as _json
             _spoken = _json.dumps(st.session_state["last_reply_tts_text"]).replace("<", "\\u003c")
