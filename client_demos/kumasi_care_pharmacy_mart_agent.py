@@ -611,11 +611,13 @@ with tab_public:
             st.session_state["last_reply_tts_text"] = ""
         _last_a = next((m["content"] for m in reversed(st.session_state.get("chat_history", [])) if m.get("role") == "assistant"), "")
         _wa_d = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
+        _has_inquiry_wa = False
         if _last_a and _wa_d and len(st.session_state.get("chat_history", [])) > 1:
             _q_wa = build_whatsapp_link(
                 _wa_d, f"Hi {BUSINESS_NAME}, following up on: {_last_a[:220]}"
             )
             st.link_button("📲 Continue This Inquiry on WhatsApp", _q_wa, width="stretch")
+            _has_inquiry_wa = True
 
         with st.expander("📎 Attachments", expanded=False):
             st.info(
@@ -623,13 +625,14 @@ with tab_public:
                 "directly with the business over WhatsApp; do not upload sensitive files here."
             )
 
-        wa_clean = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
-        if wa_clean:
-            direct_wa = build_whatsapp_link(
-                wa_clean,
-                f"Hello {BUSINESS_NAME}, I have a question from your website.",
-            )
-            st.link_button("📲 Prefer WhatsApp? Chat With Us Directly", direct_wa, width="stretch")
+        if not _has_inquiry_wa:
+            wa_clean = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
+            if wa_clean:
+                direct_wa = build_whatsapp_link(
+                    wa_clean,
+                    f"Hello {BUSINESS_NAME}, I have a question from your website.",
+                )
+                st.link_button("📲 Prefer WhatsApp? Chat With Us Directly", direct_wa, width="stretch")
 
     with col_form:
         st.subheader(f"📅 {CONVERSION_GOAL}")
