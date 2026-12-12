@@ -243,12 +243,20 @@ PIN_MAX_FAILS = 5
 PIN_WINDOW_SECONDS = 300
 
 
+STAFF_PIN_SALT = "d28b8eb374a090b215511d7c18e5f894"
+STAFF_PIN_HASH = "16aa0814de5cc19295b09d4a3c1c7948377e9f70dc8bbc2c9aad13500cfa11d8"
+
+
 def pin_matches(entered):
     entered_bytes = str(entered).encode("utf-8")
+    # A deployment secret named <CLIENT_ID>_PIN (plain text) overrides the built-in hash if set.
     override = get_secret(f"{CLIENT_ID.upper()}_PIN")
-    return bool(override) and hmac.compare_digest(
-        entered_bytes, override.encode("utf-8")
-    )
+    if override:
+        return hmac.compare_digest(entered_bytes, override.encode("utf-8"))
+    if not STAFF_PIN_SALT or not STAFF_PIN_HASH:
+        return False
+    digest = hashlib.pbkdf2_hmac("sha256", entered_bytes, STAFF_PIN_SALT.encode("utf-8"), 200_000).hex()
+    return hmac.compare_digest(digest.encode("ascii"), STAFF_PIN_HASH.encode("ascii"))
 
 
 @st.cache_resource
@@ -918,7 +926,7 @@ with tab_analytics:
 
 with tab_owner:
     st.subheader(f"📋 {BUSINESS_NAME} — Receptionist & Owner Portal")
-    if not get_secret(f"{CLIENT_ID.upper()}_PIN"):
+    if not get_secret(f"{CLIENT_ID.upper()}_PIN") and not (STAFF_PIN_SALT and STAFF_PIN_HASH):
         st.info("Owner access is not available. Please contact the business administrator.")
     st.text_input("Enter Staff / Owner PIN:", type="password", key="owner_portal_pin")
     if owner_pin_entered:
