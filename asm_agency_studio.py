@@ -201,6 +201,23 @@ def render_agency_whats_new():
 
 render_agency_whats_new()
 
+@st.cache_data(ttl=86400, show_spinner=False)
+def get_live_ghs_to_usd_rate() -> float:
+    try:
+        r = requests.get("https://er-api.com/v6/latest/GHS", timeout=3)
+        if r.status_code == 200:
+            val = float((r.json().get("rates") or {}).get("USD") or 0)
+            if 0 < val < 5:
+                return val
+    except Exception:
+        pass
+    return 0.085
+
+def format_ghs_usd_tier(ghs_amount: int) -> str:
+    usd = round(ghs_amount * get_live_ghs_to_usd_rate(), 2)
+    usd_str = f"${round(usd)}" if abs(usd - round(usd)) < 0.02 else f"${usd:.2f}"
+    return f"GHS {ghs_amount:,} ({usd_str} USD)"
+
 def _read_secret(name):
     """Reads a setting from the environment first, then from Streamlit secrets."""
     value = os.environ.get(name, "").strip()
@@ -5101,7 +5118,7 @@ with tab_portfolio:
         st.divider()
         with st.expander("📄 1-Click Client Proposal & Quote Generator", expanded=False):
             _p_client = st.text_input("Prospect / Business Name:", placeholder="e.g. Sreve Alangora", key="prop_client_name")
-            _p_pkg = st.selectbox("Package Tier:", ["Starter AI Concierge Setup — GHS 350 ($30 USD)", "Pro Business Suite Setup (Concierge + Sales BI) — GHS 650 ($55 USD)"], key="prop_pkg_tier")
+            _p_pkg = st.selectbox("Package Tier:", [f"Starter AI Concierge Setup — {format_ghs_usd_tier(350)}", f"Pro Business Suite Setup (Concierge + Sales BI) — {format_ghs_usd_tier(650)}"], key="prop_pkg_tier")
             if _p_client.strip():
                 _contact_phone = _read_secret("AGENCY_CONTACT_WHATSAPP")
                 _contact_email = _read_secret("AGENCY_CONTACT_EMAIL")
