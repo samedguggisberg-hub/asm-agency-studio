@@ -1367,7 +1367,7 @@ st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
 #                         f"<strong>Phone / WhatsApp:</strong> {{html.escape(formatted_phone)}}<br/>"
 #                         f"<strong>Scheduled Date &amp; Time:</strong> {{appt_dt.strftime('%Y-%m-%d %H:%M')}}<br/>"
 #                         f"<strong>Service / Order Details:</strong> {{html.escape(details.strip() or CONVERSION_GOAL)}}</p><hr/>"
-#                         f"<p style='font-size:12px;color:#64748b;'>Generated automatically by ASM DigPro AI Concierge. Open in any browser and press Ctrl+P to save as PDF.</p>"
+#                         f"<p style='font-size:12px;color:#64748b;'>Official digital receipt issued by {{BUSINESS_NAME}}. Save or print this page for your records.</p>"
 #                         f"</body></html>"
 #                     )
 #                     st.download_button("🧾 Download Printable Receipt (Print / Save PDF)", data=_rcpt_html.encode("utf-8"), file_name=f"{{CLIENT_ID}}_receipt.html", mime="text/html", width="stretch")
@@ -2017,7 +2017,7 @@ st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
 #                         f"<strong>Phone / WhatsApp:</strong> {{html.escape(formatted_phone)}}<br/>"
 #                         f"<strong>Scheduled Date &amp; Time:</strong> {{appt_dt.strftime('%Y-%m-%d %H:%M')}}<br/>"
 #                         f"<strong>Service / Order Details:</strong> {{html.escape(details.strip() or CONVERSION_GOAL)}}</p><hr/>"
-#                         f"<p style='font-size:12px;color:#64748b;'>Generated automatically by ASM DigPro AI Concierge. Open in any browser and press Ctrl+P to save as PDF.</p>"
+#                         f"<p style='font-size:12px;color:#64748b;'>Official digital receipt issued by {{BUSINESS_NAME}}. Save or print this page for your records.</p>"
 #                         f"</body></html>"
 #                     )
 #                     st.download_button("🧾 Download Printable Receipt (Print / Save PDF)", data=_rcpt_html.encode("utf-8"), file_name=f"{{CLIENT_ID}}_receipt.html", mime="text/html", width="stretch")
@@ -3249,7 +3249,7 @@ with tab_public:
                         f"<strong>Phone / WhatsApp:</strong> {html.escape(formatted_phone)}<br/>"
                         f"<strong>Scheduled Date &amp; Time:</strong> {appt_dt.strftime('%Y-%m-%d %H:%M')}<br/>"
                         f"<strong>Service / Order Details:</strong> {html.escape(details.strip() or CONVERSION_GOAL)}</p><hr/>"
-                        f"<p style='font-size:12px;color:#64748b;'>Generated automatically by ASM DigPro AI Concierge. Open in any browser and press Ctrl+P to save as PDF.</p>"
+                        f"<p style='font-size:12px;color:#64748b;'>Official digital receipt issued by {{BUSINESS_NAME}}. Save or print this page for your records.</p>"
                         f"</body></html>"
                     )
                     st.download_button("🧾 Download Printable Receipt (Print / Save PDF)", data=_rcpt_html.encode("utf-8"), file_name=f"{CLIENT_ID}_receipt.html", mime="text/html", width="stretch")
@@ -3899,7 +3899,7 @@ with tab_public:
                         f"<strong>Phone / WhatsApp:</strong> {html.escape(formatted_phone)}<br/>"
                         f"<strong>Scheduled Date &amp; Time:</strong> {appt_dt.strftime('%Y-%m-%d %H:%M')}<br/>"
                         f"<strong>Service / Order Details:</strong> {html.escape(details.strip() or CONVERSION_GOAL)}</p><hr/>"
-                        f"<p style='font-size:12px;color:#64748b;'>Generated automatically by ASM DigPro AI Concierge. Open in any browser and press Ctrl+P to save as PDF.</p>"
+                        f"<p style='font-size:12px;color:#64748b;'>Official digital receipt issued by {{BUSINESS_NAME}}. Save or print this page for your records.</p>"
                         f"</body></html>"
                     )
                     st.download_button("🧾 Download Printable Receipt (Print / Save PDF)", data=_rcpt_html.encode("utf-8"), file_name=f"{CLIENT_ID}_receipt.html", mime="text/html", width="stretch")
