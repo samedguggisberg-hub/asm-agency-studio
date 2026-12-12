@@ -2949,10 +2949,38 @@ def synthesize_reply_audio(reply_text: str, lang_hint: str = ""):
 
 def ask_concierge(messages, live_updates):
     updates_block = "\n".join(f"- {u}" for u in live_updates) if live_updates else "- Standard hours and pricing apply."
-    _lang_directive = "Detect the exact language or Ghanaian dialect the customer writes in (English, Asante Twi, Akuapem Twi, Fante, Ga, Ewe, Dagbani, Hausa, Ghanaian Pidgin, French, Spanish, or Arabic) and reply 100% in that same language. If you do not recognize or support the language, reply in clear English by default."
+    _lang_labels = {
+        "twi": "Asante Twi",
+        "fante": "Fante",
+        "ga": "Ga",
+        "ewe": "Ewe",
+        "dagbani": "Dagbani",
+        "hausa": "Hausa",
+        "pidgin": "Ghanaian Pidgin",
+        "french": "French",
+        "spanish": "Spanish",
+        "arabic": "Arabic",
+    }
+    _detected_code = ""
+    try:
+        from multilingual_fallback import detect_lang as _detect_msg_lang
+        _last_user_msg = next((m.get("content", "") for m in reversed(messages or []) if m.get("role") == "user"), "")
+        _detected_code = _detect_msg_lang(_last_user_msg)
+    except Exception:
+        _detected_code = ""
+
+    if _detected_code in _lang_labels:
+        _target_lang = _lang_labels[_detected_code]
+        _lang_directive = (
+            f"IMPORTANT: The customer wrote in {_target_lang}. "
+            f"Reply 100% in {_target_lang} only. Do NOT switch to English."
+        )
+    else:
+        _lang_directive = "Detect the exact language or Ghanaian dialect the customer writes in (English, Asante Twi, Akuapem Twi, Fante, Ga, Ewe, Dagbani, Hausa, Ghanaian Pidgin, French, Spanish, or Arabic) and reply 100% in that same language. If you do not recognize or support the language, reply in clear English by default."
+
     for _u in live_updates:
         if str(_u).startswith("IMPORTANT: Reply naturally in "):
-            _lang_directive = str(_u) + " Write your entire response in that language."
+            _lang_directive = str(_u) + " Write your entire response in that language. Do NOT switch to English."
             break
     system_prompt = (
         f"CRITICAL LANGUAGE INSTRUCTION: {_lang_directive}\n"
@@ -3184,11 +3212,23 @@ with tab_public:
             st.link_button("📲 Continue This Inquiry on WhatsApp", _q_wa, width="stretch")
             _has_inquiry_wa = True
 
-        with st.expander("📎 Attachments", expanded=False):
-            st.info(
-                "File attachments are not delivered by this demo. Please share files "
-                "directly with the business over WhatsApp; do not upload sensitive files here."
+        with st.expander("📎 Attachments (Prescription / Receipt Photo)", expanded=False):
+            _uploaded_att = st.file_uploader(
+                "Attach a prescription photo or payment receipt (JPG, PNG, PDF)",
+                type=["png", "jpg", "jpeg", "webp", "pdf"],
+                key=f"{{CLIENT_ID}}_attachment_uploader",
             )
+            if _uploaded_att is not None:
+                st.success(f"Attached: {{_uploaded_att.name}} — ready to send with your WhatsApp enquiry.")
+                if getattr(_uploaded_att, "type", "").startswith("image/"):
+                    st.image(_uploaded_att, caption=_uploaded_att.name, width="stretch")
+                _att_wa_num = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
+                if _att_wa_num:
+                    _att_wa_url = build_whatsapp_link(
+                        _att_wa_num,
+                        f"Hello {{BUSINESS_NAME}}, I have attached my file ({{_uploaded_att.name}}) and am sending it here on WhatsApp.",
+                    )
+                    st.link_button("📲 Send Attached File via WhatsApp", _att_wa_url, width="stretch")
 
         if not _has_inquiry_wa:
             wa_clean = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
@@ -3634,10 +3674,38 @@ def synthesize_reply_audio(reply_text: str, lang_hint: str = ""):
 
 def ask_concierge(messages, live_updates):
     updates_block = "\n".join(f"- {u}" for u in live_updates) if live_updates else "- Standard hours and pricing apply."
-    _lang_directive = "Detect the exact language or Ghanaian dialect the customer writes in (English, Asante Twi, Akuapem Twi, Fante, Ga, Ewe, Dagbani, Hausa, Ghanaian Pidgin, French, Spanish, or Arabic) and reply 100% in that same language. If you do not recognize or support the language, reply in clear English by default."
+    _lang_labels = {
+        "twi": "Asante Twi",
+        "fante": "Fante",
+        "ga": "Ga",
+        "ewe": "Ewe",
+        "dagbani": "Dagbani",
+        "hausa": "Hausa",
+        "pidgin": "Ghanaian Pidgin",
+        "french": "French",
+        "spanish": "Spanish",
+        "arabic": "Arabic",
+    }
+    _detected_code = ""
+    try:
+        from multilingual_fallback import detect_lang as _detect_msg_lang
+        _last_user_msg = next((m.get("content", "") for m in reversed(messages or []) if m.get("role") == "user"), "")
+        _detected_code = _detect_msg_lang(_last_user_msg)
+    except Exception:
+        _detected_code = ""
+
+    if _detected_code in _lang_labels:
+        _target_lang = _lang_labels[_detected_code]
+        _lang_directive = (
+            f"IMPORTANT: The customer wrote in {_target_lang}. "
+            f"Reply 100% in {_target_lang} only. Do NOT switch to English."
+        )
+    else:
+        _lang_directive = "Detect the exact language or Ghanaian dialect the customer writes in (English, Asante Twi, Akuapem Twi, Fante, Ga, Ewe, Dagbani, Hausa, Ghanaian Pidgin, French, Spanish, or Arabic) and reply 100% in that same language. If you do not recognize or support the language, reply in clear English by default."
+
     for _u in live_updates:
         if str(_u).startswith("IMPORTANT: Reply naturally in "):
-            _lang_directive = str(_u) + " Write your entire response in that language."
+            _lang_directive = str(_u) + " Write your entire response in that language. Do NOT switch to English."
             break
     system_prompt = (
         f"CRITICAL LANGUAGE INSTRUCTION: {_lang_directive}\n"
@@ -3862,11 +3930,23 @@ with tab_public:
             st.link_button("📲 Continue This Inquiry on WhatsApp", _q_wa, width="stretch")
             _has_inquiry_wa = True
 
-        with st.expander("📎 Attachments", expanded=False):
-            st.info(
-                "File attachments are not delivered by this demo. Please share files "
-                "directly with the business over WhatsApp; do not upload sensitive files here."
+        with st.expander("📎 Attachments (Prescription / Receipt Photo)", expanded=False):
+            _uploaded_att = st.file_uploader(
+                "Attach a prescription photo or payment receipt (JPG, PNG, PDF)",
+                type=["png", "jpg", "jpeg", "webp", "pdf"],
+                key=f"{{CLIENT_ID}}_attachment_uploader",
             )
+            if _uploaded_att is not None:
+                st.success(f"Attached: {{_uploaded_att.name}} — ready to send with your WhatsApp enquiry.")
+                if getattr(_uploaded_att, "type", "").startswith("image/"):
+                    st.image(_uploaded_att, caption=_uploaded_att.name, width="stretch")
+                _att_wa_num = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
+                if _att_wa_num:
+                    _att_wa_url = build_whatsapp_link(
+                        _att_wa_num,
+                        f"Hello {{BUSINESS_NAME}}, I have attached my file ({{_uploaded_att.name}}) and am sending it here on WhatsApp.",
+                    )
+                    st.link_button("📲 Send Attached File via WhatsApp", _att_wa_url, width="stretch")
 
         if not _has_inquiry_wa:
             wa_clean = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
