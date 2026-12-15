@@ -204,7 +204,7 @@ render_agency_whats_new()
 @st.cache_data(ttl=86400, show_spinner=False)
 def get_live_ghs_to_usd_rate() -> float:
     try:
-        r = requests.get("https://er-api.com/v6/latest/GHS", timeout=3)
+        r = requests.get("https://open.er-api.com/v6/latest/GHS/v6/latest/GHS", timeout=3)
         if r.status_code == 200:
             val = float((r.json().get("rates") or {}).get("USD") or 0)
             if 0 < val < 5:
