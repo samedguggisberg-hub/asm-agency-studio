@@ -159,6 +159,39 @@ section[data-testid="stMain"] .block-container {
 )
 
 
+_agency_release_notes = [
+    (
+        "v2.2.0 (Latest)",
+        "Added mobile-first 44px touch targets, dark-mode contrast hardening, and instant client demo launcher.",
+    ),
+    (
+        "v2.1.0",
+        "Added GHS 1,200 Starter & GHS 2,500 Pro AI Concierge service tiers, live ROI calculator, and WhatsApp booking links.",
+    ),
+]
+if st.session_state.get("agency_updates_visible", True):
+    u_col, h_col, d_col = st.columns([7.2, 1.1, 1.0])
+    latest_v, latest_m = _agency_release_notes[0]
+    u_col.markdown(
+        f'<div style="padding:10px 14px;border:1px solid rgba(13,148,136,.45);'
+        f'border-radius:12px;background:#090d16;color:#cbd5e1;">'
+        f'<strong style="color:#5eead4;">What\'s new ({latest_v})</strong> {latest_m}</div>',
+        unsafe_allow_html=True,
+    )
+    if h_col.button("History", key="agency_updates_history_btn", use_container_width=True):
+        st.session_state["agency_updates_show_history"] = not st.session_state.get("agency_updates_show_history", False)
+    if d_col.button("Dismiss", key="agency_updates_dismiss", use_container_width=True):
+        st.session_state["agency_updates_visible"] = False
+        st.session_state["agency_updates_show_history"] = False
+        st.rerun()
+    if st.session_state.get("agency_updates_show_history", False):
+        for prev_v, prev_m in _agency_release_notes[1:]:
+            st.markdown(
+                f'<div style="padding:8px 14px;margin-top:4px;border:1px solid rgba(148,163,184,.25);'
+                f'border-radius:10px;background:#0f172a;color:#94a3b8;font-size:0.9rem;">'
+                f'<strong style="color:#e2e8f0;">{prev_v}:</strong> {prev_m}</div>',
+                unsafe_allow_html=True,
+            )
 st.markdown(
     """
     <div style="display:flex;align-items:center;gap:14px;margin:4px 0 16px;">
