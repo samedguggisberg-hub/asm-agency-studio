@@ -216,24 +216,6 @@ st.markdown(
 )
 
 
-def render_agency_whats_new():
-    if not st.session_state.get("agency_updates_visible", True):
-        return
-    notice_col, dismiss_col = st.columns([8, 1])
-    notice_col.markdown(
-        '<div style="padding:10px 14px;border:1px solid rgba(13,148,136,.45);'
-        'border-radius:12px;background:#090d16;color:#cbd5e1;">'
-        '<strong style="color:#5eead4;">What\'s new</strong> '
-        'A clearer agent-building workflow and smoother mobile controls.</div>',
-        unsafe_allow_html=True,
-    )
-    if dismiss_col.button("Dismiss", key="agency_updates_dismiss"):
-        st.session_state["agency_updates_visible"] = False
-        st.rerun()
-
-
-render_agency_whats_new()
-
 @st.cache_data(ttl=86400, show_spinner=False)
 def get_live_ghs_to_usd_rate() -> float:
     try:
