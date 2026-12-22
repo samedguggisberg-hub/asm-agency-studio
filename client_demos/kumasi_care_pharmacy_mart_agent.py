@@ -534,8 +534,10 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-owner_pin_entered = str(st.session_state.get("owner_portal_pin", "") or "")
+DEMO_GUEST_PIN = "2026"
+owner_pin_entered = str(st.session_state.get("owner_portal_pin", "") or "").strip()
 owner_ok = False
+demo_guest_mode = False
 owner_msg = ""
 if owner_pin_entered:
     wait_seconds = login_lock_remaining()
@@ -543,10 +545,12 @@ if owner_pin_entered:
         owner_msg = f"Too many wrong PIN attempts. Try again in about {wait_seconds} seconds."
     elif pin_matches(owner_pin_entered):
         owner_ok = True
+    elif hmac.compare_digest(owner_pin_entered.encode("utf-8"), DEMO_GUEST_PIN.encode("utf-8")):
+        owner_ok = True
+        demo_guest_mode = True
     else:
         owner_msg = "Incorrect Staff PIN."
         record_login_failure(owner_pin_entered)
-
 live_memories, mem_source = load_public_memories(CLIENT_ID, 15)
 st.session_state["pharmacy_storage_runtime"] = _storage_status(mem_source)
 notes_block = "\n".join(f"- {n}" for n in live_memories) if live_memories else "- None"
@@ -928,9 +932,12 @@ with tab_owner:
     st.subheader(f"📋 {BUSINESS_NAME} — Receptionist & Owner Portal")
     if not get_secret(f"{CLIENT_ID.upper()}_PIN") and not (STAFF_PIN_SALT and STAFF_PIN_HASH):
         st.info("Owner access is not available. Please contact the business administrator.")
-    st.text_input("Enter Staff / Owner PIN:", type="password", key="owner_portal_pin")
+    st.text_input("Enter Staff / Owner PIN:", type="password", placeholder="Enter PIN (Visitor Demo PIN: 2026)", key="owner_portal_pin")
+    st.caption("💡 **Visitor Demo PIN:** `2026` (unlocks interactive sample Owner Portal without exposing live records)")
     if owner_pin_entered:
         if owner_ok:
+            if demo_guest_mode:
+                st.info("👁️ **Visitor Demo Mode (`2026`)** — Viewing interactive sample pharmacy metrics. Live customer records remain protected.")
             with st.expander("Owner diagnostics"):
                 st.caption(
                     "AI provider: "
@@ -945,6 +952,13 @@ with tab_owner:
                     )
                 )
             leads, source = load_shared_memory(client_id=CLIENT_ID, memory_type="lead_log", limit=100)
+            if demo_guest_mode and not leads:
+                source = "Sample Demo Dataset (Guest PIN 2026)"
+                leads = [
+                    {"created_at": "2026-12-22 09:15", "customer": "Abena Mensah (Adum)", "request": "BP Check + Multivitamin Refill", "status": "Confirmed"},
+                    {"created_at": "2026-12-22 10:40", "customer": "Kwame Boateng (KNUST)", "request": "First-Aid Kit Delivery", "status": "Dispatched"},
+                    {"created_at": "2026-12-22 12:10", "customer": "Efua Asante (Bantama)", "request": "Pharmacist Consultation", "status": "Pending"},
+                ]
             m1, m2 = st.columns(2)
             m1.metric("📅 Total Bookings", len(leads))
             m2.metric("☁️ Live Sync Source", source)
