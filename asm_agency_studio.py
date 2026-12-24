@@ -1,4 +1,5 @@
-# Version: 3.1.0 (2026-12-24)
+# Version: 3.2.0 (2026-12-24)
+# - Upgraded Agency Studio with Executive Command Strip, outcome-focused tab labels, and 1-click copyable Client Demo Pitch & Share Links.
 # Author: M_ Abdul_Somed
 # Change Log: Removed 3 duplicate st.set_page_config() calls that caused StreamlitAPIException, fixed literal {{}} CSS braces, and verified security/timeout rules.
 from browser_port_router import ensure_browser_port
@@ -2711,12 +2712,16 @@ st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
 #
 # st.markdown(footer_html, unsafe_allow_html=True)
 
+k1, k2, k3 = st.columns(3)
+k1.metric("🏢 Agency Mode", "Production Ready")
+k2.metric("🔐 Access Policy", "RLS + Constant-Time PIN")
+k3.link_button("🛍️ Open ASM DigPro Storefront", "https://samedguggisberg-hub.github.io/asm-digpro-store/", use_container_width=True)
 tab_factory, tab_learn, tab_upgrade, tab_portfolio = st.tabs(
     [
-        "1. Build",
-        "2. Memory",
-        "3. Code",
-        "4. Clients",
+        "1. Build Client Agent",
+        "2. Train Knowledge",
+        "3. Upgrade Logic",
+        "4. Clients & Live Leads",
     ]
 )
 
@@ -5183,6 +5188,9 @@ with tab_upgrade:
 
 with tab_portfolio:
     st.subheader("📊 Agency Client Roster & Live Lead Inspector")
+    with st.expander("🚀 Client Demo Pitch & Instant Share Links (Ready to Copy)", expanded=False):
+        st.caption("Share these live links with pharmacy, clinic, or retail prospects in Ghana:")
+        st.code("Explore our live AI Storefront & Templates: https://samedguggisberg-hub.github.io/asm-digpro-store/\nOfficial Selar Checkout Store: https://selar.com/m/M_Abdul_Somed\nPharmacy AI Concierge & Owner Portal Demo (Visitor Demo PIN: 2026) — available inside this Studio!", language="text")
     st.caption(
         "Monitor every client agent you have built and inspect incoming leads across any client workspace."
     )
