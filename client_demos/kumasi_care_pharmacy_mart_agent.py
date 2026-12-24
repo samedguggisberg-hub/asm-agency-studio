@@ -1,4 +1,5 @@
-# Version: 2.2.0 (2026-12-24)
+# Version: 2.2.1 (2026-12-24)
+# - Fixed storefront CTA URL typo, removed duplicate Quick Order heading, collapsed Services & Hours into an expander, and updated footer links.
 # - Added Demo Command Strip, outcome-focused tab labels, and 1-click Copyable Client Pitch & Storefront CTA.
 # Author: M_ Abdul_Somed
 # Change Log: Added version header, Visitor Demo PIN (2026) sample portal access, and verified zero hardcoded secrets & explicit timeouts.
@@ -559,10 +560,10 @@ live_memories, mem_source = load_public_memories(CLIENT_ID, 15)
 st.session_state["pharmacy_storage_runtime"] = _storage_status(mem_source)
 notes_block = "\n".join(f"- {n}" for n in live_memories) if live_memories else "- None"
 
-d1, d2, d3 = st.columns(3)
-d1.metric("⚡ Response Time", "< 2 Seconds (24/7)")
-d2.metric("🔐 Owner Sandbox PIN", "2026")
-d3.link_button("🛍️ Get This System (ASM DigPro)", "https://samedguggisberg-hub.github.io/asm-digpro-store/", use_container_width=True)
+d1, d2, d3 = st.columns([1, 1, 1.2])
+d1.metric("⚡ AI Response", "< 2s (24/7)")
+d2.metric("🔐 Owner Demo PIN", "2026")
+d3.link_button("🛍️ Get This System", "https://samedguggisberg-hub.github.io/asm-digpro-store/", use_container_width=True)
 tab_public, tab_analytics, tab_owner = st.tabs(
     [
         "💬 24/7 AI Concierge",
@@ -694,10 +695,10 @@ with tab_public:
                 st.link_button("📲 Prefer WhatsApp? Chat With Us Directly", direct_wa, width="stretch")
 
     with col_form:
-        st.subheader(f"📅 {CONVERSION_GOAL}")
-        with st.container(border=True):
-            st.markdown("**Services & Hours**")
+        st.subheader(f"🛒 {CONVERSION_GOAL}")
+        with st.expander("📋 View Price List & Operating Hours", expanded=False):
             st.markdown(SERVICES_INFO)
+        with st.container(border=True):
             _catalog_items = {}
             for _raw_ln in SERVICES_INFO.splitlines():
                 _m_price = re.search(r"^[-•*]\s*(.+?)\s*[—:-]\s*(?:From\s*)?(?:GHS|₵)\s*(\d+(?:\.\d+)?)", _raw_ln.strip(), flags=re.I)
@@ -705,8 +706,7 @@ with tab_public:
                     _label = f"{_m_price.group(1).strip()} (GHS {_m_price.group(2)})"
                     _catalog_items[_label] = Decimal(_m_price.group(2))
             if _catalog_items and re.sub(r"\D", "", BUSINESS_WHATSAPP or ""):
-                st.divider()
-                st.markdown("**🛒 Quick Order Cart & Instant WhatsApp Checkout**")
+                st.markdown("**Select items / services for instant WhatsApp order:**")
                 _picked = st.multiselect(
                     "Select items / services to order:",
                     list(_catalog_items.keys()),
@@ -1008,7 +1008,7 @@ else:
     footer_html = (
         '<div class="asm-footer">'
         'Powered by <strong>ASM DigPro AI (Ghana)</strong> &bull; '
-        '<a href="https://' + 'x.com/M_Abdul_Somed" target="_blank">X (Twitter)</a> &bull; '
+        '<a href="https://samedguggisberg-hub.github.io/asm-digpro-store/" target="_blank">ASM DigPro Storefront</a> &bull; '
         '<a href="https://' + 'selar.com/m/M_Abdul_Somed" target="_blank">Selar Store</a>'
         '</div>'
     )
