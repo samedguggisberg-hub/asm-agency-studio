@@ -1,4 +1,5 @@
-# Version: 2.2.2 (2026-12-24)
+# Version: 2.2.3 (2026-12-24)
+# - Removed duplicate PIN: 2026 label from top metric strip so it appears only once on the Owner Portal tab.
 # - Balanced 3 uniform st.metric cards in top command bar and placed full-width Storefront CTA directly below.
 # - Fixed storefront CTA URL typo, removed duplicate Quick Order heading, collapsed Services & Hours into an expander, and updated footer links.
 # - Added Demo Command Strip, outcome-focused tab labels, and 1-click Copyable Client Pitch & Storefront CTA.
@@ -563,7 +564,7 @@ notes_block = "\n".join(f"- {n}" for n in live_memories) if live_memories else "
 
 d1, d2, d3 = st.columns(3)
 d1.metric("⚡ AI Response", "< 2s (24/7)")
-d2.metric("🔐 Owner Demo PIN", "2026")
+d2.metric("📍 Coverage", "Kumasi & Global")
 d3.metric("💬 Languages", "12+ (Twi & Global)")
 st.link_button("🛍️ Get This AI System & Templates — ASM DigPro Storefront", "https://samedguggisberg-hub.github.io/asm-digpro-store/", use_container_width=True)
 tab_public, tab_analytics, tab_owner = st.tabs(
