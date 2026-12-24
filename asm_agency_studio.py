@@ -1,4 +1,5 @@
-# Version: 3.4.2 (2026-12-24)
+# Version: 3.5.0 (2026-12-24)
+# - Made generated client agent launcher cloud-aware (explaining why localhost:8502 is local-only on Streamlit Cloud) and added --server.address 0.0.0.0 + port readiness verification for local launches.
 # - Replaced stacked mobile metrics with compact 1-row pill strip and added non-overlapping mobile tab CSS & concise labels across Agency Studio and embedded client templates.
 # - Added automatic # Version header sync for What's new banner and mobile non-overlapping tab CSS.
 # - Added ?staff=1 private staff routing to generated client templates, Industry FAQ Starter Packs, outcome-led Feature Generator header, and 1-tap mobile proposal copy.
@@ -5034,41 +5035,62 @@ with tab_factory:
             ):
                 base_dir = os.path.dirname(os.path.abspath(__file__))
                 target_path = os.path.join(base_dir, f"{built['slug']}_agent.py")
-                running = _launched_agents().get(built["slug"])
-                if running and running["process"].poll() is None:
+                _host_hdr = ""
+                try:
+                    _host_hdr = str(st.context.headers.get("Host", "")).lower()
+                except Exception:
+                    pass
+                _is_cloud = ("streamlit.app" in _host_hdr) or base_dir.startswith("/mount/src")
+                if _is_cloud:
                     st.info(
-                        f"Already running: open http://localhost:{running['port']} in a new browser tab."
+                        f"✅ **{built['name']}** (`{built['slug']}_agent.py`) is syntax-verified and saved in **4. Clients & Leads**! "
+                        "Because you are on Streamlit Cloud, `localhost:8502` cannot open from your phone/PC browser—use **Download Agent (.py)** above to deploy it as its own public Streamlit Cloud URL or run it locally on your ThinkPad."
                     )
                 else:
-                    launch_port = find_free_port()
-                    if launch_port is None:
-                        st.error("No free port between 8502 and 8600. Close an agent you no longer need.")
+                    running = _launched_agents().get(built["slug"])
+                    if running and running["process"].poll() is None:
+                        st.info(f"Already running: open http://localhost:{running['port']} in a new browser tab.")
                     else:
-                        try:
-                            with open(target_path, "w", encoding="utf-8") as f:
-                                f.write(built["code"])
-                            process = subprocess.Popen(
-                                [
-                                    sys.executable,
-                                    "-m",
-                                    "streamlit",
-                                    "run",
-                                    target_path,
-                                    "--server.port",
-                                    str(launch_port),
-                                    "--server.headless",
-                                    "true",
-                                ],
-                                cwd=base_dir,
-                            )
-                        except OSError as error:
-                            st.error(f"Could not start the agent: {error}")
+                        launch_port = find_free_port()
+                        if launch_port is None:
+                            st.error("No free port between 8502 and 8600. Close an agent you no longer need.")
                         else:
-                            _launched_agents()[built["slug"]] = {"port": launch_port, "process": process}
-                            st.success(
-                                f"Launched! Open http://localhost:{launch_port} in a new browser tab."
-                            )
-
+                            try:
+                                with open(target_path, "w", encoding="utf-8") as f:
+                                    f.write(built["code"])
+                                process = subprocess.Popen(
+                                    [
+                                        sys.executable,
+                                        "-m",
+                                        "streamlit",
+                                        "run",
+                                        target_path,
+                                        "--server.address",
+                                        "0.0.0.0",
+                                        "--server.port",
+                                        str(launch_port),
+                                        "--server.headless",
+                                        "true",
+                                    ],
+                                    cwd=base_dir,
+                                )
+                                import time as _t
+                                _ready = False
+                                for _ in range(12):
+                                    _t.sleep(0.35)
+                                    if process.poll() is not None:
+                                        break
+                                    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as _s:
+                                        if _s.connect_ex(("127.0.0.1", launch_port)) == 0:
+                                            _ready = True
+                                            break
+                                if _ready:
+                                    _launched_agents()[built["slug"]] = {"port": launch_port, "process": process}
+                                    st.success(f"Launched! Open http://localhost:{launch_port} in a new browser tab.")
+                                else:
+                                    st.error(f"Agent failed to bind on port {launch_port}. Check the generated file or run `streamlit run {built['slug']}_agent.py` locally.")
+                            except OSError as error:
+                                st.error(f"Could not start the agent: {error}")
 
 with tab_learn:
     st.subheader(f"Shared Cloud Memory for: `{active_client_id}`")
