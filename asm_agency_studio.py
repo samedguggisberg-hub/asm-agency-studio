@@ -30,6 +30,7 @@ import requests
 import streamlit as st
 
 st.set_page_config(page_title="ASM Agency Studio", page_icon="🧠", layout="wide")
+st.markdown("""<style>html, body, [data-testid="stAppViewContainer"] { overflow-x: hidden !important; max-width: 100vw !important; } [data-baseweb="tab-list"] { overflow-x: auto !important; flex-wrap: nowrap !important; gap: 14px !important; scrollbar-width: none; } [data-baseweb="tab"] { white-space: nowrap !important; flex-shrink: 0 !important; } img, svg, iframe, video, table { max-width: 100% !important; } @media (max-width: 768px) { .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100% !important; } input:not([type="checkbox"]):not([type="radio"]), textarea, select { font-size: 16px !important; min-height: 44px !important; } button, [role="tab"], .stLinkButton > a { min-height: 44px !important; } }</style>""", unsafe_allow_html=True)
 
 st.markdown(
     '''<style>
