@@ -1,4 +1,5 @@
-# Version: 3.5.2 (2026-12-24)
+# Version: 3.5.3 (2026-12-24)
+# - Cleaned Client Website placeholder and updated optional header link label to '🌐 Website'.
 # - Removed redundant Ghana & Global badge from Agency Studio top bar; generated client agents automatically render the client's exact City & Country ({LOCATION}) in their hero banner.
 # - Removed redundant Save & Launch local-port column from Step 4 so generated client agents present two clean download actions (.py and Deploy ZIP).
 # - Made generated client agent launcher cloud-aware (explaining why localhost:8502 is local-only on Streamlit Cloud) and added --server.address 0.0.0.0 + port readiness verification for local launches.
@@ -1151,7 +1152,7 @@ st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
 #
 # client_link_html = (
 #     f' &bull; <a href="{{html.escape(CLIENT_URL, quote=True)}}" target="_blank" '
-#     'style="color:#ffffff; text-decoration:underline; font-weight:600;">🌐 Official Page</a>'
+#     'style="color:#ffffff; text-decoration:underline; font-weight:600;">🌐 Website</a>'
 #     if CLIENT_URL
 #     else ""
 # )
@@ -1827,7 +1828,7 @@ st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
 #
 # client_link_html = (
 #     f' &bull; <a href="{{html.escape(CLIENT_URL, quote=True)}}" target="_blank" '
-#     'style="color:#ffffff; text-decoration:underline; font-weight:600;">🌐 Official Page</a>'
+#     'style="color:#ffffff; text-decoration:underline; font-weight:600;">🌐 Website</a>'
 #     if CLIENT_URL
 #     else ""
 # )
@@ -2482,7 +2483,7 @@ st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
 #
 # client_link_html = (
 #        f' &bull; <a href="{{html.escape(CLIENT_URL, quote=True)}}" target="_blank" '
-#        'style="color:#ffffff; text-decoration:underline; font-weight:600;">🌐 Official Page</a>'
+#        'style="color:#ffffff; text-decoration:underline; font-weight:600;">🌐 Website</a>'
 #        if CLIENT_URL
 #        else ""
 #    )
@@ -3068,7 +3069,7 @@ def ask_concierge(messages, live_updates):
 
 client_link_html = (
     f' &bull; <a href="{html.escape(CLIENT_URL, quote=True)}" target="_blank" '
-    'style="color:#ffffff; text-decoration:underline; font-weight:600;">🌐 Official Page</a>'
+    'style="color:#ffffff; text-decoration:underline; font-weight:600;">🌐 Website</a>'
     if CLIENT_URL
     else ""
 )
@@ -3793,7 +3794,7 @@ def analyze_with_ai(summary_text, user_question, business_notes):
 
 client_link_html = (
     f' &bull; <a href="{html.escape(CLIENT_URL, quote=True)}" target="_blank" '
-    'style="color:#ffffff; text-decoration:underline; font-weight:600;">🌐 Official Page</a>'
+    'style="color:#ffffff; text-decoration:underline; font-weight:600;">🌐 Website</a>'
     if CLIENT_URL
     else ""
 )
@@ -4468,7 +4469,7 @@ def analyze_with_ai(summary_text, user_question, business_notes):
 
 client_link_html = (
        f' &bull; <a href="{html.escape(CLIENT_URL, quote=True)}" target="_blank" '
-       'style="color:#ffffff; text-decoration:underline; font-weight:600;">🌐 Official Page</a>'
+       'style="color:#ffffff; text-decoration:underline; font-weight:600;">🌐 Website</a>'
        if CLIENT_URL
        else ""
    )
@@ -4800,7 +4801,7 @@ with tab_factory:
 
         client_social_url = st.text_input(
             "Client Website or Social Link (Optional):",
-            placeholder="e.g. https://samedguggisberg-hub.github.io/asm-digpro-store/ or https://clientwebsite.com",
+            placeholder="https://clientwebsite.com",
             max_chars=160,
         )
         white_label_mode = st.checkbox(
