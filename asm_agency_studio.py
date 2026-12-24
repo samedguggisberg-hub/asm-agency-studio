@@ -1,4 +1,5 @@
-# Version: 3.3.0 (2026-12-24)
+# Version: 3.3.1 (2026-12-24)
+# - Updated service coverage metric from 'Kumasi & Global' to 'Ghana & Global' across Agency Studio and templates.
 # - Removed Storefront CTA bar from Agency Studio top header and fixed embedded template storefront URLs.
 # - Deduplicated PIN label from top command bar across Agency Studio and embedded templates.
 # - Balanced 3 uniform st.metric cards in top command bar and placed full-width Storefront CTA directly below.
@@ -2718,7 +2719,7 @@ st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
 
 k1, k2, k3 = st.columns(3)
 k1.metric("🏢 Agency Mode", "Production Ready")
-k2.metric("📍 Service Coverage", "Kumasi & Global")
+k2.metric("📍 Service Coverage", "Ghana & Global")
 k3.metric("⚡ Client Stack", "AI + WhatsApp + BI")
 tab_factory, tab_learn, tab_upgrade, tab_portfolio = st.tabs(
     [
