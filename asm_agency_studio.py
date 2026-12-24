@@ -1,4 +1,5 @@
-# Version: 3.3.1 (2026-12-24)
+# Version: 3.4.0 (2026-12-24)
+# - Added ?staff=1 private staff routing to generated client templates, Industry FAQ Starter Packs, outcome-led Feature Generator header, and 1-tap mobile proposal copy.
 # - Updated service coverage metric from 'Kumasi & Global' to 'Ghana & Global' across Agency Studio and templates.
 # - Removed Storefront CTA bar from Agency Studio top header and fixed embedded template storefront URLs.
 # - Deduplicated PIN label from top command bar across Agency Studio and embedded templates.
@@ -3140,7 +3141,12 @@ if owner_pin_entered:
         record_login_failure(owner_pin_entered)
 
 live_memories, mem_source = load_public_memories(CLIENT_ID, 15)
-tab_public, tab_owner = st.tabs(["💬 Chat", "🔐 Owner"])
+_show_owner_tab = (str(st.query_params.get("staff", "")).strip() == "1") or bool(owner_pin_entered)
+if _show_owner_tab:
+    tab_public, tab_owner = st.tabs(["💬 Chat", "🔐 Owner"])
+else:
+    tab_public = st.container()
+    tab_owner = None
 
 with tab_public:
     col_chat, col_form = st.columns([1.3, 1])
@@ -3365,46 +3371,47 @@ with tab_public:
                     print(f"Confirmation actions failed: {type(error).__name__}")
                     st.info("Your request was received. The business will contact you.")
 
-with tab_owner:
-    st.subheader(f"📋 {BUSINESS_NAME} — Receptionist & Owner Portal")
-    st.text_input("Enter Staff / Owner PIN:", type="password", key="owner_portal_pin")
-    if owner_pin_entered:
-        if owner_ok:
-            if holds_secret_key() and not os.environ.get("ASM_DEMO_MODE"):
-                st.warning("⚠️ This app is using the database MASTER key. That is fine on your own laptop for testing, but never deploy it for a client this way. Use the public key plus the client token made in the studio (see README.md).")
-            leads, source = load_shared_memory(client_id=CLIENT_ID, memory_type="lead_log", limit=100)
-            m1, m2 = st.columns(2)
-            m1.metric("📅 Total Bookings", len(leads))
-            m2.metric("☁️ Live Sync Source", source)
-            if leads:
-                for idx, entry in enumerate(leads, start=1):
-                    text_entry = str(entry)
-                    phone_match = re.search(r"\+?\d{10,15}", text_entry)
-                    cust_digits = re.sub(r"\D", "", phone_match.group(0)) if phone_match else ""
-                    with st.container(border=True):
-                        c_info, c_act = st.columns([3, 1])
-                        with c_info:
-                            st.markdown(f"**Booking #{idx}**")
-                            st.write(text_entry)
-                        with c_act:
-                            if cust_digits:
-                                reply_url = build_whatsapp_link(
-                                    cust_digits,
-                                    f"Hello! This is {BUSINESS_NAME} confirming your request ({text_entry}).",
-                                )
-                                st.link_button("💬 Reply on WhatsApp", reply_url, width="stretch")
-                safe_rows = []
-                for i, x in enumerate(leads, start=1):
-                    cell = str(x).replace('"', "'")
-                    if cell.startswith(("=", "+", "-", "@")):
-                        cell = "'" + cell
-                    safe_rows.append(f'{i},"{cell}"')
-                csv_data = "Booking_Number,Details\n" + "\n".join(safe_rows)
-                st.download_button("⬇️ Export Bookings (CSV / Excel)", data=csv_data.encode("utf-8"), file_name=f"{CLIENT_ID}_bookings.csv", mime="text/csv")
-            else:
-                st.info("No bookings recorded yet.")
-        else:
-            st.error(owner_msg or "Incorrect Staff PIN.")
+if tab_owner is not None:
+  with tab_owner:
+      st.subheader(f"📋 {BUSINESS_NAME} — Receptionist & Owner Portal")
+      st.text_input("Enter Staff / Owner PIN:", type="password", key="owner_portal_pin")
+      if owner_pin_entered:
+          if owner_ok:
+              if holds_secret_key() and not os.environ.get("ASM_DEMO_MODE"):
+                  st.warning("⚠️ This app is using the database MASTER key. That is fine on your own laptop for testing, but never deploy it for a client this way. Use the public key plus the client token made in the studio (see README.md).")
+              leads, source = load_shared_memory(client_id=CLIENT_ID, memory_type="lead_log", limit=100)
+              m1, m2 = st.columns(2)
+              m1.metric("📅 Total Bookings", len(leads))
+              m2.metric("☁️ Live Sync Source", source)
+              if leads:
+                  for idx, entry in enumerate(leads, start=1):
+                      text_entry = str(entry)
+                      phone_match = re.search(r"\+?\d{10,15}", text_entry)
+                      cust_digits = re.sub(r"\D", "", phone_match.group(0)) if phone_match else ""
+                      with st.container(border=True):
+                          c_info, c_act = st.columns([3, 1])
+                          with c_info:
+                              st.markdown(f"**Booking #{idx}**")
+                              st.write(text_entry)
+                          with c_act:
+                              if cust_digits:
+                                  reply_url = build_whatsapp_link(
+                                      cust_digits,
+                                      f"Hello! This is {BUSINESS_NAME} confirming your request ({text_entry}).",
+                                  )
+                                  st.link_button("💬 Reply on WhatsApp", reply_url, width="stretch")
+                  safe_rows = []
+                  for i, x in enumerate(leads, start=1):
+                      cell = str(x).replace('"', "'")
+                      if cell.startswith(("=", "+", "-", "@")):
+                          cell = "'" + cell
+                      safe_rows.append(f'{i},"{cell}"')
+                  csv_data = "Booking_Number,Details\n" + "\n".join(safe_rows)
+                  st.download_button("⬇️ Export Bookings (CSV / Excel)", data=csv_data.encode("utf-8"), file_name=f"{CLIENT_ID}_bookings.csv", mime="text/csv")
+              else:
+                  st.info("No bookings recorded yet.")
+          else:
+              st.error(owner_msg or "Incorrect Staff PIN.")
 
 if WHITE_LABEL:
     footer_html = f'<div class="asm-footer">&copy; {html.escape(BUSINESS_NAME)} &bull; All Rights Reserved</div>'
@@ -3860,9 +3867,12 @@ if owner_pin_entered:
 live_memories, mem_source = load_public_memories(CLIENT_ID, 15)
 notes_block = "\n".join(f"- {n}" for n in live_memories) if live_memories else "- None"
 
-tab_public, tab_analytics, tab_owner = st.tabs(
-    ["💬 Chat & order", "📊 Analytics", "🔐 Owner"]
-)
+_show_owner_tab = (str(st.query_params.get("staff", "")).strip() == "1") or bool(owner_pin_entered)
+if _show_owner_tab:
+    tab_public, tab_analytics, tab_owner = st.tabs(["💬 Chat & order", "📊 Analytics", "🔐 Owner"])
+else:
+    tab_public, tab_analytics = st.tabs(["💬 Chat & order", "📊 Analytics"])
+    tab_owner = None
 
 with tab_public:
     col_chat, col_form = st.columns([1.3, 1])
@@ -4185,46 +4195,47 @@ with tab_analytics:
             st.session_state.pop("sales_upload_cache", None)
             st.info("Upload a CSV or Excel file above to view live KPIs, charts, and AI executive insights.")
 
-with tab_owner:
-    st.subheader(f"📋 {BUSINESS_NAME} — Receptionist & Owner Portal")
-    st.text_input("Enter Staff / Owner PIN:", type="password", key="owner_portal_pin")
-    if owner_pin_entered:
-        if owner_ok:
-            if holds_secret_key():
-                st.warning("⚠️ This app is using the database MASTER key. That is fine on your own laptop for testing, but never deploy it for a client this way. Use the public key plus the client token made in the studio (see README.md).")
-            leads, source = load_shared_memory(client_id=CLIENT_ID, memory_type="lead_log", limit=100)
-            m1, m2 = st.columns(2)
-            m1.metric("📅 Total Bookings", len(leads))
-            m2.metric("☁️ Live Sync Source", source)
-            if leads:
-                for idx, entry in enumerate(leads, start=1):
-                    text_entry = str(entry)
-                    phone_match = re.search(r"\+?\d{10,15}", text_entry)
-                    cust_digits = re.sub(r"\D", "", phone_match.group(0)) if phone_match else ""
-                    with st.container(border=True):
-                        c_info, c_act = st.columns([3, 1])
-                        with c_info:
-                            st.markdown(f"**Booking #{idx}**")
-                            st.write(text_entry)
-                        with c_act:
-                            if cust_digits:
-                                reply_url = build_whatsapp_link(
-                                    cust_digits,
-                                    f"Hello! This is {BUSINESS_NAME} confirming your request ({text_entry}).",
-                                )
-                                st.link_button("💬 Reply on WhatsApp", reply_url, width="stretch")
-                safe_rows = []
-                for i, x in enumerate(leads, start=1):
-                    cell = str(x).replace('"', "'")
-                    if cell.startswith(("=", "+", "-", "@")):
-                        cell = "'" + cell
-                    safe_rows.append(f'{i},"{cell}"')
-                csv_data = "Booking_Number,Details\n" + "\n".join(safe_rows)
-                st.download_button("⬇️ Export Bookings (CSV / Excel)", data=csv_data.encode("utf-8"), file_name=f"{CLIENT_ID}_bookings.csv", mime="text/csv")
-            else:
-                st.info("No bookings recorded yet.")
-        else:
-            st.error(owner_msg or "Incorrect Staff PIN.")
+if tab_owner is not None:
+  with tab_owner:
+      st.subheader(f"📋 {BUSINESS_NAME} — Receptionist & Owner Portal")
+      st.text_input("Enter Staff / Owner PIN:", type="password", key="owner_portal_pin")
+      if owner_pin_entered:
+          if owner_ok:
+              if holds_secret_key():
+                  st.warning("⚠️ This app is using the database MASTER key. That is fine on your own laptop for testing, but never deploy it for a client this way. Use the public key plus the client token made in the studio (see README.md).")
+              leads, source = load_shared_memory(client_id=CLIENT_ID, memory_type="lead_log", limit=100)
+              m1, m2 = st.columns(2)
+              m1.metric("📅 Total Bookings", len(leads))
+              m2.metric("☁️ Live Sync Source", source)
+              if leads:
+                  for idx, entry in enumerate(leads, start=1):
+                      text_entry = str(entry)
+                      phone_match = re.search(r"\+?\d{10,15}", text_entry)
+                      cust_digits = re.sub(r"\D", "", phone_match.group(0)) if phone_match else ""
+                      with st.container(border=True):
+                          c_info, c_act = st.columns([3, 1])
+                          with c_info:
+                              st.markdown(f"**Booking #{idx}**")
+                              st.write(text_entry)
+                          with c_act:
+                              if cust_digits:
+                                  reply_url = build_whatsapp_link(
+                                      cust_digits,
+                                      f"Hello! This is {BUSINESS_NAME} confirming your request ({text_entry}).",
+                                  )
+                                  st.link_button("💬 Reply on WhatsApp", reply_url, width="stretch")
+                  safe_rows = []
+                  for i, x in enumerate(leads, start=1):
+                      cell = str(x).replace('"', "'")
+                      if cell.startswith(("=", "+", "-", "@")):
+                          cell = "'" + cell
+                      safe_rows.append(f'{i},"{cell}"')
+                  csv_data = "Booking_Number,Details\n" + "\n".join(safe_rows)
+                  st.download_button("⬇️ Export Bookings (CSV / Excel)", data=csv_data.encode("utf-8"), file_name=f"{CLIENT_ID}_bookings.csv", mime="text/csv")
+              else:
+                  st.info("No bookings recorded yet.")
+          else:
+              st.error(owner_msg or "Incorrect Staff PIN.")
 
 if WHITE_LABEL:
     footer_html = f'<div class="asm-footer">&copy; {html.escape(BUSINESS_NAME)} &bull; All Rights Reserved</div>'
@@ -5056,6 +5067,15 @@ with tab_learn:
         "Teach new FAQs, updated prices, or winning sales pitches here. Changes sync "
         "immediately to Supabase, local MySQL, and Google Sheets."
     )
+    with st.expander("⚡ Quick-Start Industry FAQ Templates (Copy & Paste)", expanded=False):
+        st.caption("Pick an industry template to quickly populate FAQs, pricing, and operating hours:")
+        _ind_pick = st.selectbox("Industry Preset:", ["Pharmacy / Clinic (Ghana)", "Retail & MoMo Shop (Ghana)", "Salon / Service Booking"], key="kb_industry_preset")
+        _presets = {
+            "Pharmacy / Clinic (Ghana)": "- Prescription Refill & OTC Medicine — From GHS 20\n- BP & Malaria Rapid Check — GHS 35\n- Same-Day Local Rider Delivery — GHS 25\n- Hours: Mon–Sat, 8:00 AM – 9:00 PM",
+            "Retail & MoMo Shop (Ghana)": "- MTN MoMo, Telecel Cash & AirtelTigo Cash Deposits/Withdrawals\n- Wholesale & Retail Orders with Same-Day Delivery\n- Paystack & Bank Transfer Accepted\n- Hours: Mon–Sat, 7:30 AM – 8:30 PM",
+            "Salon / Service Booking": "- Express Appointment Booking (Deposit via MoMo/Card)\n- Home Service Available on Request\n- Hours: Tue–Sun, 9:00 AM – 7:00 PM",
+        }
+        st.code(_presets[_ind_pick], language="text")
 
     flash = st.session_state.pop("memory_flash", None)
     if flash:
@@ -5125,10 +5145,10 @@ with tab_learn:
 
 
 with tab_upgrade:
-    st.subheader("Code Helper (Syntax-Checked, Never Run Here)")
+    st.subheader("🧩 Custom Feature & Workflow Generator")
     st.caption(
-        "Describe a new capability. The studio uses your client's learned memory, "
-        "syntax-checks the candidate code (it is never run here). A syntax check only proves valid Python — always read and test the code carefully before using it."
+        "Describe a custom workflow or automation for this client. Uses their saved business knowledge and "
+        "verifies valid Python syntax automatically without running unreviewed code."
     )
     upgrade_request = st.text_area(
         "What new feature or helper function should the agent write?",
@@ -5259,6 +5279,8 @@ with tab_portfolio:
                     f"{_start_line}"
                 )
                 st.text_area("Ready-to-Copy Proposal:", value=_prop_txt, height=210, key="prop_preview_box")
+                with st.expander("📋 1-Tap Copy Proposal Text (Mobile Friendly)", expanded=False):
+                    st.code(_prop_txt, language="text")
                 st.download_button("⬇️ Download Proposal (.txt)", data=_prop_txt.encode("utf-8"), file_name=f"ASM_Proposal_{make_client_slug(_p_client)}.txt", mime="text/plain", width="stretch")
 
     with col_leads:
