@@ -1,4 +1,5 @@
-# Version: 3.2.2 (2026-12-24)
+# Version: 3.2.3 (2026-12-24)
+# - Deduplicated PIN label from top command bar across Agency Studio and embedded templates.
 # - Balanced 3 uniform st.metric cards in top command bar and placed full-width Storefront CTA directly below.
 # - Fixed storefront CTA URL typo on command bar and aligned column proportions + footer links.
 # - Upgraded Agency Studio with Executive Command Strip, outcome-focused tab labels, and 1-click copyable Client Demo Pitch & Share Links.
@@ -2716,7 +2717,7 @@ st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
 
 k1, k2, k3 = st.columns(3)
 k1.metric("🏢 Agency Mode", "Production Ready")
-k2.metric("🔐 Access Policy", "RLS + PIN Protected")
+k2.metric("📍 Service Coverage", "Kumasi & Global")
 k3.metric("⚡ Client Stack", "AI + WhatsApp + BI")
 st.link_button("🛍️ Open ASM DigPro Storefront", "https://samedguggisberg-hub.github.io/asm-digpro-store/", use_container_width=True)
 tab_factory, tab_learn, tab_upgrade, tab_portfolio = st.tabs(
