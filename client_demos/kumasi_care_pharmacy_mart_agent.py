@@ -1,4 +1,5 @@
-# Version: 2.2.4 (2026-12-24)
+# Version: 2.3.0 (2026-12-24)
+# - Added ?staff=1 private staff routing (keeps Owner tab visible on demo while hiding it on live client URLs unless ?staff=1 is opened).
 # - Updated coverage metric from 'Kumasi & Global' to 'Ghana & Global' to reflect nationwide & international availability.
 # - Removed duplicate PIN: 2026 label from top metric strip so it appears only once on the Owner Portal tab.
 # - Balanced 3 uniform st.metric cards in top command bar and placed full-width Storefront CTA directly below.
@@ -568,13 +569,19 @@ d1.metric("⚡ AI Response", "< 2s (24/7)")
 d2.metric("📍 Coverage", "Ghana & Global")
 d3.metric("💬 Languages", "12+ (Twi & Global)")
 st.link_button("🛍️ Get This AI System & Templates — ASM DigPro Storefront", "https://samedguggisberg-hub.github.io/asm-digpro-store/", use_container_width=True)
-tab_public, tab_analytics, tab_owner = st.tabs(
-    [
-        "💬 24/7 AI Concierge",
-        "📊 Live Sales & Stock KPIs",
-        "🔐 Owner Portal (PIN: 2026)",
-    ]
-)
+_is_demo_client = ("demo" in CLIENT_ID.lower()) or ("kumasi_care" in CLIENT_ID.lower())
+_show_owner_tab = _is_demo_client or (str(st.query_params.get("staff", "")).strip() == "1") or bool(owner_pin_entered)
+if _show_owner_tab:
+    tab_public, tab_analytics, tab_owner = st.tabs(
+        [
+            "💬 24/7 AI Concierge",
+            "📊 Live Sales & Stock KPIs",
+            "🔐 Owner Portal (PIN: 2026)",
+        ]
+    )
+else:
+    tab_public, tab_analytics = st.tabs(["💬 24/7 AI Concierge", "📊 Live Sales & Stock KPIs"])
+    tab_owner = None
 with tab_public:
     col_chat, col_form = st.columns([1.3, 1])
     with col_chat:
@@ -939,72 +946,73 @@ with tab_analytics:
             st.session_state.pop("pharmacy_sales_upload", None)
             st.info("Upload a CSV or Excel file above to view live KPIs, charts, and AI executive insights.")
 
-with tab_owner:
-    st.subheader(f"📋 {BUSINESS_NAME} — Receptionist & Owner Portal")
-    with st.expander("🚀 Get This AI Concierge & Sales System for Your Pharmacy / Shop", expanded=False):
-        st.caption("Built by ASM DigPro (Kumasi & Global) — Ready to deploy for your business:")
-        st.code("Explore ASM DigPro AI Systems & Templates: https://samedguggisberg-hub.github.io/asm-digpro-store/\nOfficial Selar Checkout Store: https://selar.com\nDemo Owner Access PIN: 2026", language="text")
-    if not get_secret(f"{CLIENT_ID.upper()}_PIN") and not (STAFF_PIN_SALT and STAFF_PIN_HASH):
-        st.info("Owner access is not available. Please contact the business administrator.")
-    st.text_input("Enter Staff / Owner PIN:", type="password", placeholder="Enter PIN (Visitor Demo PIN: 2026)", key="owner_portal_pin")
-    st.caption("💡 **Visitor Demo PIN:** `2026` (unlocks interactive sample Owner Portal without exposing live records)")
-    if owner_pin_entered:
-        if owner_ok:
-            if demo_guest_mode:
-                st.info("👁️ **Visitor Demo Mode (`2026`)** — Viewing interactive sample pharmacy metrics. Live customer records remain protected.")
-            with st.expander("Owner diagnostics"):
-                st.caption(
-                    "AI provider: "
-                    + st.session_state.get(
-                        "pharmacy_engine_runtime", "No request has used AI yet."
-                    )
-                )
-                st.caption(
-                    "Record storage: "
-                    + st.session_state.get(
-                        "pharmacy_storage_runtime", "No request has been saved yet."
-                    )
-                )
-            leads, source = load_shared_memory(client_id=CLIENT_ID, memory_type="lead_log", limit=100)
-            if demo_guest_mode and not leads:
-                source = "Sample Demo Dataset (Guest PIN 2026)"
-                leads = [
-                    {"created_at": "2026-12-22 09:15", "customer": "Abena Mensah (Adum)", "request": "BP Check + Multivitamin Refill", "status": "Confirmed"},
-                    {"created_at": "2026-12-22 10:40", "customer": "Kwame Boateng (KNUST)", "request": "First-Aid Kit Delivery", "status": "Dispatched"},
-                    {"created_at": "2026-12-22 12:10", "customer": "Efua Asante (Bantama)", "request": "Pharmacist Consultation", "status": "Pending"},
-                ]
-            m1, m2 = st.columns(2)
-            m1.metric("📅 Total Bookings", len(leads))
-            m2.metric("☁️ Live Sync Source", source)
-            if leads:
-                for idx, entry in enumerate(leads, start=1):
-                    text_entry = str(entry)
-                    phone_match = re.search(r"\+?\d{10,15}", text_entry)
-                    cust_digits = re.sub(r"\D", "", phone_match.group(0)) if phone_match else ""
-                    with st.container(border=True):
-                        c_info, c_act = st.columns([3, 1])
-                        with c_info:
-                            st.markdown(f"**Booking #{idx}**")
-                            st.write(text_entry)
-                        with c_act:
-                            if cust_digits:
-                                reply_url = build_whatsapp_link(
-                                    cust_digits,
-                                    f"Hello! This is {BUSINESS_NAME} confirming your request ({text_entry}).",
-                                )
-                                st.link_button("💬 Reply on WhatsApp", reply_url, width="stretch")
-                safe_rows = []
-                for i, x in enumerate(leads, start=1):
-                    cell = str(x).replace('"', "'")
-                    if cell.startswith(("=", "+", "-", "@")):
-                        cell = "'" + cell
-                    safe_rows.append(f'{i},"{cell}"')
-                csv_data = "Booking_Number,Details\n" + "\n".join(safe_rows)
-                st.download_button("⬇️ Export Bookings (CSV / Excel)", data=csv_data.encode("utf-8"), file_name=f"{CLIENT_ID}_bookings.csv", mime="text/csv")
-            else:
-                st.info("No bookings recorded yet.")
-        else:
-            st.error(owner_msg or "Incorrect Staff PIN.")
+if tab_owner is not None:
+  with tab_owner:
+      st.subheader(f"📋 {BUSINESS_NAME} — Receptionist & Owner Portal")
+      with st.expander("🚀 Get This AI Concierge & Sales System for Your Pharmacy / Shop", expanded=False):
+          st.caption("Built by ASM DigPro (Kumasi & Global) — Ready to deploy for your business:")
+          st.code("Explore ASM DigPro AI Systems & Templates: https://samedguggisberg-hub.github.io/asm-digpro-store/\nOfficial Selar Checkout Store: https://selar.com\nDemo Owner Access PIN: 2026", language="text")
+      if not get_secret(f"{CLIENT_ID.upper()}_PIN") and not (STAFF_PIN_SALT and STAFF_PIN_HASH):
+          st.info("Owner access is not available. Please contact the business administrator.")
+      st.text_input("Enter Staff / Owner PIN:", type="password", placeholder="Enter PIN (Visitor Demo PIN: 2026)", key="owner_portal_pin")
+      st.caption("💡 **Visitor Demo PIN:** `2026` (unlocks interactive sample Owner Portal without exposing live records)")
+      if owner_pin_entered:
+          if owner_ok:
+              if demo_guest_mode:
+                  st.info("👁️ **Visitor Demo Mode (`2026`)** — Viewing interactive sample pharmacy metrics. Live customer records remain protected.")
+              with st.expander("Owner diagnostics"):
+                  st.caption(
+                      "AI provider: "
+                      + st.session_state.get(
+                          "pharmacy_engine_runtime", "No request has used AI yet."
+                      )
+                  )
+                  st.caption(
+                      "Record storage: "
+                      + st.session_state.get(
+                          "pharmacy_storage_runtime", "No request has been saved yet."
+                      )
+                  )
+              leads, source = load_shared_memory(client_id=CLIENT_ID, memory_type="lead_log", limit=100)
+              if demo_guest_mode and not leads:
+                  source = "Sample Demo Dataset (Guest PIN 2026)"
+                  leads = [
+                      {"created_at": "2026-12-22 09:15", "customer": "Abena Mensah (Adum)", "request": "BP Check + Multivitamin Refill", "status": "Confirmed"},
+                      {"created_at": "2026-12-22 10:40", "customer": "Kwame Boateng (KNUST)", "request": "First-Aid Kit Delivery", "status": "Dispatched"},
+                      {"created_at": "2026-12-22 12:10", "customer": "Efua Asante (Bantama)", "request": "Pharmacist Consultation", "status": "Pending"},
+                  ]
+              m1, m2 = st.columns(2)
+              m1.metric("📅 Total Bookings", len(leads))
+              m2.metric("☁️ Live Sync Source", source)
+              if leads:
+                  for idx, entry in enumerate(leads, start=1):
+                      text_entry = str(entry)
+                      phone_match = re.search(r"\+?\d{10,15}", text_entry)
+                      cust_digits = re.sub(r"\D", "", phone_match.group(0)) if phone_match else ""
+                      with st.container(border=True):
+                          c_info, c_act = st.columns([3, 1])
+                          with c_info:
+                              st.markdown(f"**Booking #{idx}**")
+                              st.write(text_entry)
+                          with c_act:
+                              if cust_digits:
+                                  reply_url = build_whatsapp_link(
+                                      cust_digits,
+                                      f"Hello! This is {BUSINESS_NAME} confirming your request ({text_entry}).",
+                                  )
+                                  st.link_button("💬 Reply on WhatsApp", reply_url, width="stretch")
+                  safe_rows = []
+                  for i, x in enumerate(leads, start=1):
+                      cell = str(x).replace('"', "'")
+                      if cell.startswith(("=", "+", "-", "@")):
+                          cell = "'" + cell
+                      safe_rows.append(f'{i},"{cell}"')
+                  csv_data = "Booking_Number,Details\n" + "\n".join(safe_rows)
+                  st.download_button("⬇️ Export Bookings (CSV / Excel)", data=csv_data.encode("utf-8"), file_name=f"{CLIENT_ID}_bookings.csv", mime="text/csv")
+              else:
+                  st.info("No bookings recorded yet.")
+          else:
+              st.error(owner_msg or "Incorrect Staff PIN.")
 
 if WHITE_LABEL:
     footer_html = f'<div class="asm-footer">&copy; {html.escape(BUSINESS_NAME)} &bull; All Rights Reserved</div>'
