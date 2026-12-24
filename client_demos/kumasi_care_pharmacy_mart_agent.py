@@ -1,4 +1,5 @@
-# Version: 2.1.0 (2026-12-24)
+# Version: 2.2.0 (2026-12-24)
+# - Added Demo Command Strip, outcome-focused tab labels, and 1-click Copyable Client Pitch & Storefront CTA.
 # Author: M_ Abdul_Somed
 # Change Log: Added version header, Visitor Demo PIN (2026) sample portal access, and verified zero hardcoded secrets & explicit timeouts.
 import datetime
@@ -558,14 +559,17 @@ live_memories, mem_source = load_public_memories(CLIENT_ID, 15)
 st.session_state["pharmacy_storage_runtime"] = _storage_status(mem_source)
 notes_block = "\n".join(f"- {n}" for n in live_memories) if live_memories else "- None"
 
+d1, d2, d3 = st.columns(3)
+d1.metric("⚡ Response Time", "< 2 Seconds (24/7)")
+d2.metric("🔐 Owner Sandbox PIN", "2026")
+d3.link_button("🛍️ Get This System (ASM DigPro)", "https://samedguggisberg-hub.github.io/asm-digpro-store/", use_container_width=True)
 tab_public, tab_analytics, tab_owner = st.tabs(
     [
-        "💬 Chat & order",
-        "📊 Analytics",
-        "🔐 Owner",
+        "💬 24/7 AI Concierge",
+        "📊 Live Sales & Stock KPIs",
+        "🔐 Owner Portal (PIN: 2026)",
     ]
 )
-
 with tab_public:
     col_chat, col_form = st.columns([1.3, 1])
     with col_chat:
@@ -933,6 +937,9 @@ with tab_analytics:
 
 with tab_owner:
     st.subheader(f"📋 {BUSINESS_NAME} — Receptionist & Owner Portal")
+    with st.expander("🚀 Get This AI Concierge & Sales System for Your Pharmacy / Shop", expanded=False):
+        st.caption("Built by ASM DigPro (Kumasi & Global) — Ready to deploy for your business:")
+        st.code("Explore ASM DigPro AI Systems & Templates: https://samedguggisberg-hub.github.io/asm-digpro-store/\nOfficial Selar Checkout Store: https://selar.com\nDemo Owner Access PIN: 2026", language="text")
     if not get_secret(f"{CLIENT_ID.upper()}_PIN") and not (STAFF_PIN_SALT and STAFF_PIN_HASH):
         st.info("Owner access is not available. Please contact the business administrator.")
     st.text_input("Enter Staff / Owner PIN:", type="password", placeholder="Enter PIN (Visitor Demo PIN: 2026)", key="owner_portal_pin")
