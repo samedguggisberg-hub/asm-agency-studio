@@ -1,4 +1,5 @@
-# Version: 3.4.1 (2026-12-24)
+# Version: 3.4.2 (2026-12-24)
+# - Replaced stacked mobile metrics with compact 1-row pill strip and added non-overlapping mobile tab CSS & concise labels across Agency Studio and embedded client templates.
 # - Added automatic # Version header sync for What's new banner and mobile non-overlapping tab CSS.
 # - Added ?staff=1 private staff routing to generated client templates, Industry FAQ Starter Packs, outcome-led Feature Generator header, and 1-tap mobile proposal copy.
 # - Updated service coverage metric from 'Kumasi & Global' to 'Ghana & Global' across Agency Studio and templates.
@@ -38,7 +39,7 @@ st.markdown(
         color-scheme: dark !important;
         -webkit-text-size-adjust: 100%;
     }
-    @media (max-width: 768px) {
+    [data-baseweb="tab-list"] { overflow-x: auto !important; flex-wrap: nowrap !important; gap: 12px !important; scrollbar-width: none; } [data-baseweb="tab"] { white-space: nowrap !important; flex-shrink: 0 !important; } @media (max-width: 768px) {
         .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100% !important; min-width: 0 !important; }
         input:not([type="checkbox"]):not([type="radio"]), textarea, select { font-size: 16px !important; min-height: 44px !important; }
         button, [role="tab"], .stLinkButton > a { min-width: 44px !important; min-height: 44px !important; }
@@ -868,7 +869,7 @@ st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
 #         color-scheme: dark !important;
 #         -webkit-text-size-adjust: 100%;
 #     }}
-#     @media (max-width: 768px) {{
+#     [data-baseweb="tab-list"] { overflow-x: auto !important; flex-wrap: nowrap !important; gap: 12px !important; scrollbar-width: none; } [data-baseweb="tab"] { white-space: nowrap !important; flex-shrink: 0 !important; } @media (max-width: 768px) {{
 #         .block-container {{ padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100% !important; min-width: 0 !important; }}
 #         input, textarea, select {{ font-size: 16px !important; }}
 #         button, [role="tab"], .stLinkButton > a, summary {{ min-width: 44px !important; min-height: 44px !important; }}
@@ -1523,7 +1524,7 @@ st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
 # st.set_page_config(page_title=__PAGE_TITLE__, page_icon="🚀", layout="wide")
 # st.markdown(
 #     '''<style>
-#     @media (max-width: 768px) {{
+#     [data-baseweb="tab-list"] { overflow-x: auto !important; flex-wrap: nowrap !important; gap: 12px !important; scrollbar-width: none; } [data-baseweb="tab"] { white-space: nowrap !important; flex-shrink: 0 !important; } @media (max-width: 768px) {{
 #         input:not([type="checkbox"]):not([type="radio"]), textarea, select {{ font-size: 16px !important; min-height: 44px !important; }}
 #         button, [role="tab"], .stLinkButton > a, summary {{ min-width: 44px !important; min-height: 44px !important; }}
 #         [data-testid="stExpander"] summary {{ box-sizing: border-box !important; min-height: 44px !important; }}
@@ -2301,7 +2302,7 @@ st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
 #         color-scheme: dark !important;
 #         -webkit-text-size-adjust: 100%;
 #     }}
-#     @media (max-width: 768px) {{
+#     [data-baseweb="tab-list"] { overflow-x: auto !important; flex-wrap: nowrap !important; gap: 12px !important; scrollbar-width: none; } [data-baseweb="tab"] { white-space: nowrap !important; flex-shrink: 0 !important; } @media (max-width: 768px) {{
 #         .block-container {{ padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100% !important; min-width: 0 !important; }}
 #         input, textarea, select {{ font-size: 16px !important; }}
 #         button, [role="tab"], .stLinkButton > a, summary {{ min-width: 44px !important; min-height: 44px !important; }}
@@ -2721,10 +2722,14 @@ st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
 #
 # st.markdown(footer_html, unsafe_allow_html=True)
 
-k1, k2, k3 = st.columns(3)
-k1.metric("🏢 Agency Mode", "Production Ready")
-k2.metric("📍 Service Coverage", "Ghana & Global")
-k3.metric("⚡ Client Stack", "AI + WhatsApp + BI")
+st.markdown(
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">'
+    '<span style="padding:5px 10px;border-radius:999px;background:rgba(13,148,136,0.16);border:1px solid rgba(13,148,136,0.4);color:#5eead4;font-size:12.5px;font-weight:600;">🏢 Production Ready</span>'
+    '<span style="padding:5px 10px;border-radius:999px;background:rgba(148,163,184,0.12);border:1px solid rgba(148,163,184,0.28);color:#e2e8f0;font-size:12.5px;font-weight:600;">📍 Ghana &amp; Global</span>'
+    '<span style="padding:5px 10px;border-radius:999px;background:rgba(148,163,184,0.12);border:1px solid rgba(148,163,184,0.28);color:#e2e8f0;font-size:12.5px;font-weight:600;">⚡ AI + WhatsApp + BI</span>'
+    '</div>',
+    unsafe_allow_html=True,
+)
 tab_factory, tab_learn, tab_upgrade, tab_portfolio = st.tabs(
     [
         "1. Build",
@@ -2754,7 +2759,7 @@ st.markdown(
         color-scheme: dark !important;
         -webkit-text-size-adjust: 100%;
     }
-    @media (max-width: 768px) {
+    [data-baseweb="tab-list"] { overflow-x: auto !important; flex-wrap: nowrap !important; gap: 12px !important; scrollbar-width: none; } [data-baseweb="tab"] { white-space: nowrap !important; flex-shrink: 0 !important; } @media (max-width: 768px) {
         .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100% !important; min-width: 0 !important; }
         input, textarea, select { font-size: 16px !important; }
         button, [role="tab"], .stLinkButton > a, summary { min-width: 44px !important; min-height: 44px !important; }
@@ -3458,7 +3463,7 @@ def _cached_sales_chart(dataframe, x_col, y_col=None):
 # [DEDUPED PAGE_CONFIG] st.set_page_config(page_title=__PAGE_TITLE__, page_icon="🚀", layout="wide")
 st.markdown(
     '''<style>
-    @media (max-width: 768px) {
+    [data-baseweb="tab-list"] { overflow-x: auto !important; flex-wrap: nowrap !important; gap: 12px !important; scrollbar-width: none; } [data-baseweb="tab"] { white-space: nowrap !important; flex-shrink: 0 !important; } @media (max-width: 768px) {
         input:not([type="checkbox"]):not([type="radio"]), textarea, select { font-size: 16px !important; min-height: 44px !important; }
         button, [role="tab"], .stLinkButton > a, summary { min-width: 44px !important; min-height: 44px !important; }
         [data-testid="stExpander"] summary { box-sizing: border-box !important; min-height: 44px !important; }
@@ -3872,9 +3877,9 @@ notes_block = "\n".join(f"- {n}" for n in live_memories) if live_memories else "
 
 _show_owner_tab = (str(st.query_params.get("staff", "")).strip() == "1") or bool(owner_pin_entered)
 if _show_owner_tab:
-    tab_public, tab_analytics, tab_owner = st.tabs(["💬 Chat & order", "📊 Analytics", "🔐 Owner"])
+    tab_public, tab_analytics, tab_owner = st.tabs(["💬 Concierge", "📊 Sales & KPIs", "🔐 Owner"])
 else:
-    tab_public, tab_analytics = st.tabs(["💬 Chat & order", "📊 Analytics"])
+    tab_public, tab_analytics = st.tabs(["💬 Concierge", "📊 Sales & KPIs"])
     tab_owner = None
 
 with tab_public:
@@ -4284,7 +4289,7 @@ st.markdown(
         color-scheme: dark !important;
         -webkit-text-size-adjust: 100%;
     }
-    @media (max-width: 768px) {
+    [data-baseweb="tab-list"] { overflow-x: auto !important; flex-wrap: nowrap !important; gap: 12px !important; scrollbar-width: none; } [data-baseweb="tab"] { white-space: nowrap !important; flex-shrink: 0 !important; } @media (max-width: 768px) {
         .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100% !important; min-width: 0 !important; }
         input, textarea, select { font-size: 16px !important; }
         button, [role="tab"], .stLinkButton > a, summary { min-width: 44px !important; min-height: 44px !important; }
