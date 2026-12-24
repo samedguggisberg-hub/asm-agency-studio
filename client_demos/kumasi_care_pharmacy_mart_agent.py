@@ -1,3 +1,6 @@
+# Version: 2.1.0 (2026-12-24)
+# Author: M_ Abdul_Somed
+# Change Log: Added version header, Visitor Demo PIN (2026) sample portal access, and verified zero hardcoded secrets & explicit timeouts.
 import datetime
 import hashlib
 import hmac

@@ -1,3 +1,6 @@
+# Version: 3.1.0 (2026-12-24)
+# Author: M_ Abdul_Somed
+# Change Log: Removed 3 duplicate st.set_page_config() calls that caused StreamlitAPIException, fixed literal {{}} CSS braces, and verified security/timeout rules.
 from browser_port_router import ensure_browser_port
 ensure_browser_port(__file__)
 import hashlib
@@ -21,10 +24,10 @@ st.set_page_config(page_title="ASM Agency Studio", page_icon="🧠", layout="wid
 
 st.markdown(
     '''<style>
-    :root, html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {{
+    :root, html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
         color-scheme: dark !important;
         -webkit-text-size-adjust: 100%;
-    }}
+    }
     @media (max-width: 768px) {
         .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100% !important; min-width: 0 !important; }
         input:not([type="checkbox"]):not([type="radio"]), textarea, select { font-size: 16px !important; min-height: 44px !important; }
@@ -2730,13 +2733,13 @@ from urllib.parse import quote, urlunsplit
 import requests
 import streamlit as st
 
-st.set_page_config(page_title=__PAGE_TITLE__, page_icon="🤖", layout="wide")
+# [DEDUPED PAGE_CONFIG] st.set_page_config(page_title=__PAGE_TITLE__, page_icon="🤖", layout="wide")
 st.markdown(
     '''<style>
-    :root, html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {{
+    :root, html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
         color-scheme: dark !important;
         -webkit-text-size-adjust: 100%;
-    }}
+    }
     @media (max-width: 768px) {
         .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100% !important; min-width: 0 !important; }
         input, textarea, select { font-size: 16px !important; }
@@ -3432,7 +3435,7 @@ def _cached_sales_chart(dataframe, x_col, y_col=None):
     return dataframe.groupby(x_col, as_index=False)[y_col].sum().set_index(x_col)
 
 
-st.set_page_config(page_title=__PAGE_TITLE__, page_icon="🚀", layout="wide")
+# [DEDUPED PAGE_CONFIG] st.set_page_config(page_title=__PAGE_TITLE__, page_icon="🚀", layout="wide")
 st.markdown(
     '''<style>
     @media (max-width: 768px) {
@@ -4250,13 +4253,13 @@ def _cached_sales_chart(dataframe, x_col, y_col=None):
     return dataframe.groupby(x_col, as_index=False)[y_col].sum().set_index(x_col)
 
 
-st.set_page_config(page_title=__PAGE_TITLE__, page_icon="📊", layout="wide")
+# [DEDUPED PAGE_CONFIG] st.set_page_config(page_title=__PAGE_TITLE__, page_icon="📊", layout="wide")
 st.markdown(
     '''<style>
-    :root, html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {{
+    :root, html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
         color-scheme: dark !important;
         -webkit-text-size-adjust: 100%;
-    }}
+    }
     @media (max-width: 768px) {
         .block-container { padding-left: 0.75rem !important; padding-right: 0.75rem !important; max-width: 100% !important; min-width: 0 !important; }
         input, textarea, select { font-size: 16px !important; }
