@@ -1,4 +1,5 @@
-# Version: 2.3.0 (2026-12-24)
+# Version: 2.3.1 (2026-12-24)
+# - Fixed mobile tab text overlap with horizontal tab scroll + concise labels, replaced tall stacked mobile metrics with compact pill strip, and fixed Storefront CTA URL.
 # - Added ?staff=1 private staff routing (keeps Owner tab visible on demo while hiding it on live client URLs unless ?staff=1 is opened).
 # - Updated coverage metric from 'Kumasi & Global' to 'Ghana & Global' to reflect nationwide & international availability.
 # - Removed duplicate PIN: 2026 label from top metric strip so it appears only once on the Owner Portal tab.
@@ -526,7 +527,7 @@ st.markdown(
     f".asm-hero {{padding: 24px 28px; border-radius: 16px; color: #ffffff; margin-bottom: 18px; background: linear-gradient(125deg, #0f172a 0%, #1e293b 45%, {ACCENT_COLOR} 100%);}}"
     ".asm-footer {margin-top: 36px; padding: 16px 0; border-top: 1px solid rgba(148, 163, 184, 0.22); text-align: center; font-size: 13px; color: #64748b;}"
     f".asm-footer a {{color: {ACCENT_COLOR}; text-decoration: none; font-weight: 600; margin: 0 8px;}}"
-    "@media (max-width: 768px) { .asm-footer a, .asm-hero a { display: inline-flex; align-items: center; min-height: 44px; } }"
+    "[data-baseweb='tab-list'] { overflow-x: auto !important; flex-wrap: nowrap !important; gap: 14px !important; scrollbar-width: none; } "    "[data-baseweb='tab'] { white-space: nowrap !important; flex-shrink: 0 !important; padding-left: 6px !important; padding-right: 6px !important; } "    "@media (max-width: 768px) { .asm-footer a, .asm-hero a { display: inline-flex; align-items: center; min-height: 44px; } [data-baseweb='tab'] p { font-size: 13.5px !important; } }"
     "</style>"
     '<div class="asm-hero">'
     f'<div style="display:flex;align-items:center;gap:14px;margin:0 0 8px;">'
@@ -564,23 +565,27 @@ live_memories, mem_source = load_public_memories(CLIENT_ID, 15)
 st.session_state["pharmacy_storage_runtime"] = _storage_status(mem_source)
 notes_block = "\n".join(f"- {n}" for n in live_memories) if live_memories else "- None"
 
-d1, d2, d3 = st.columns(3)
-d1.metric("⚡ AI Response", "< 2s (24/7)")
-d2.metric("📍 Coverage", "Ghana & Global")
-d3.metric("💬 Languages", "12+ (Twi & Global)")
-st.link_button("🛍️ Get This AI System & Templates — ASM DigPro Storefront", "https://samedguggisberg-hub.github.io/asm-digpro-store/", use_container_width=True)
+st.markdown(
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">'
+    '<span style="padding:5px 10px;border-radius:999px;background:rgba(13,148,136,0.16);border:1px solid rgba(13,148,136,0.4);color:#5eead4;font-size:12.5px;font-weight:600;">⚡ &lt;2s AI (24/7)</span>'
+    '<span style="padding:5px 10px;border-radius:999px;background:rgba(148,163,184,0.12);border:1px solid rgba(148,163,184,0.28);color:#e2e8f0;font-size:12.5px;font-weight:600;">📍 Ghana &amp; Global</span>'
+    '<span style="padding:5px 10px;border-radius:999px;background:rgba(148,163,184,0.12);border:1px solid rgba(148,163,184,0.28);color:#e2e8f0;font-size:12.5px;font-weight:600;">💬 12+ Languages (Twi &amp; Global)</span>'
+    '</div>',
+    unsafe_allow_html=True,
+)
+st.link_button("🛍️ Get This AI System — ASM DigPro Storefront", "https://samedguggisberg-hub.github.io/asm-digpro-store/", use_container_width=True)
 _is_demo_client = ("demo" in CLIENT_ID.lower()) or ("kumasi_care" in CLIENT_ID.lower())
 _show_owner_tab = _is_demo_client or (str(st.query_params.get("staff", "")).strip() == "1") or bool(owner_pin_entered)
 if _show_owner_tab:
     tab_public, tab_analytics, tab_owner = st.tabs(
         [
-            "💬 24/7 AI Concierge",
-            "📊 Live Sales & Stock KPIs",
-            "🔐 Owner Portal (PIN: 2026)",
+            "💬 Concierge",
+            "📊 Sales & KPIs",
+            "🔐 Owner (2026)",
         ]
     )
 else:
-    tab_public, tab_analytics = st.tabs(["💬 24/7 AI Concierge", "📊 Live Sales & Stock KPIs"])
+    tab_public, tab_analytics = st.tabs(["💬 Concierge", "📊 Sales & KPIs"])
     tab_owner = None
 with tab_public:
     col_chat, col_form = st.columns([1.3, 1])

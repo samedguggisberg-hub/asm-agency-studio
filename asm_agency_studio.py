@@ -1,4 +1,5 @@
-# Version: 3.4.0 (2026-12-24)
+# Version: 3.4.1 (2026-12-24)
+# - Added automatic # Version header sync for What's new banner and mobile non-overlapping tab CSS.
 # - Added ?staff=1 private staff routing to generated client templates, Industry FAQ Starter Packs, outcome-led Feature Generator header, and 1-tap mobile proposal copy.
 # - Updated service coverage metric from 'Kumasi & Global' to 'Ghana & Global' across Agency Studio and templates.
 # - Removed Storefront CTA bar from Agency Studio top header and fixed embedded template storefront URLs.
@@ -31,6 +32,8 @@ st.set_page_config(page_title="ASM Agency Studio", page_icon="🧠", layout="wid
 
 st.markdown(
     '''<style>
+    [data-baseweb="tab-list"] { overflow-x: auto !important; flex-wrap: nowrap !important; gap: 14px !important; scrollbar-width: none; }
+    [data-baseweb="tab"] { white-space: nowrap !important; flex-shrink: 0 !important; }
     :root, html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
         color-scheme: dark !important;
         -webkit-text-size-adjust: 100%;
@@ -171,7 +174,7 @@ section[data-testid="stMain"] .block-container {
 
 _agency_release_notes = [
     (
-        "v2.2.0 (Latest)",
+        f"v{(re.search(r'# Version:\s*([0-9]+\.[0-9]+\.[0-9]+)', open(__file__, encoding='utf-8-sig').read()).group(1))} (Latest)",
         "Added mobile-first 44px touch targets, dark-mode contrast hardening, and instant client demo launcher.",
     ),
     (
@@ -2724,10 +2727,10 @@ k2.metric("📍 Service Coverage", "Ghana & Global")
 k3.metric("⚡ Client Stack", "AI + WhatsApp + BI")
 tab_factory, tab_learn, tab_upgrade, tab_portfolio = st.tabs(
     [
-        "1. Build Client Agent",
-        "2. Train Knowledge",
-        "3. Upgrade Logic",
-        "4. Clients & Live Leads",
+        "1. Build",
+        "2. Knowledge",
+        "3. Logic",
+        "4. Clients & Leads",
     ]
 )
 
