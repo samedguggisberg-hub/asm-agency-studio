@@ -1,4 +1,5 @@
-# Version: 3.2.0 (2026-12-24)
+# Version: 3.2.1 (2026-12-24)
+# - Fixed storefront CTA URL typo on command bar and aligned column proportions + footer links.
 # - Upgraded Agency Studio with Executive Command Strip, outcome-focused tab labels, and 1-click copyable Client Demo Pitch & Share Links.
 # Author: M_ Abdul_Somed
 # Change Log: Removed 3 duplicate st.set_page_config() calls that caused StreamlitAPIException, fixed literal {{}} CSS braces, and verified security/timeout rules.
@@ -1478,7 +1479,7 @@ st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
 #     footer_html = (
 #         '<div class="asm-footer">'
 #         'Powered by <strong>ASM DigPro AI (Ghana)</strong> &bull; '
-#         '<a href="https://' + 'x.com/M_Abdul_Somed" target="_blank">X (Twitter)</a> &bull; '
+#         '<a href="https://' + 'x.com/M_Abdul_Somed" target="_blank">ASM DigPro Storefront</a> &bull; '
 #         '<a href="https://' + 'selar.com/m/M_Abdul_Somed" target="_blank">Selar Store</a>'
 #         '</div>'
 #     )
@@ -2255,7 +2256,7 @@ st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
 #     footer_html = (
 #         '<div class="asm-footer">'
 #         'Powered by <strong>ASM DigPro AI (Ghana)</strong> &bull; '
-#         '<a href="https://' + 'x.com/M_Abdul_Somed" target="_blank">X (Twitter)</a> &bull; '
+#         '<a href="https://' + 'x.com/M_Abdul_Somed" target="_blank">ASM DigPro Storefront</a> &bull; '
 #         '<a href="https://' + 'selar.com/m/M_Abdul_Somed" target="_blank">Selar Store</a>'
 #         '</div>'
 #     )
@@ -2705,14 +2706,14 @@ st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
 #     footer_html = (
 #         '<div class="asm-footer">'
 #         'Powered by <strong>ASM DigPro AI (Ghana)</strong> &bull; '
-#         '<a href="https://' + 'x.com/M_Abdul_Somed" target="_blank">X (Twitter)</a> &bull; '
+#         '<a href="https://' + 'x.com/M_Abdul_Somed" target="_blank">ASM DigPro Storefront</a> &bull; '
 #         '<a href="https://' + 'selar.com/m/M_Abdul_Somed" target="_blank">Selar Store</a>'
 #         '</div>'
 #     )
 #
 # st.markdown(footer_html, unsafe_allow_html=True)
 
-k1, k2, k3 = st.columns(3)
+k1, k2, k3 = st.columns([1, 1, 1.2])
 k1.metric("🏢 Agency Mode", "Production Ready")
 k2.metric("🔐 Access Policy", "RLS + Constant-Time PIN")
 k3.link_button("🛍️ Open ASM DigPro Storefront", "https://samedguggisberg-hub.github.io/asm-digpro-store/", use_container_width=True)
@@ -3407,7 +3408,7 @@ else:
     footer_html = (
         '<div class="asm-footer">'
         'Powered by <strong>ASM DigPro AI (Ghana)</strong> &bull; '
-        '<a href="https://' + 'x.com/M_Abdul_Somed" target="_blank">X (Twitter)</a> &bull; '
+        '<a href="https://' + 'x.com/M_Abdul_Somed" target="_blank">ASM DigPro Storefront</a> &bull; '
         '<a href="https://' + 'selar.com/m/M_Abdul_Somed" target="_blank">Selar Store</a>'
         '</div>'
     )
@@ -4227,7 +4228,7 @@ else:
     footer_html = (
         '<div class="asm-footer">'
         'Powered by <strong>ASM DigPro AI (Ghana)</strong> &bull; '
-        '<a href="https://' + 'x.com/M_Abdul_Somed" target="_blank">X (Twitter)</a> &bull; '
+        '<a href="https://' + 'x.com/M_Abdul_Somed" target="_blank">ASM DigPro Storefront</a> &bull; '
         '<a href="https://' + 'selar.com/m/M_Abdul_Somed" target="_blank">Selar Store</a>'
         '</div>'
     )
@@ -4678,7 +4679,7 @@ else:
     footer_html = (
         '<div class="asm-footer">'
         'Powered by <strong>ASM DigPro AI (Ghana)</strong> &bull; '
-        '<a href="https://' + 'x.com/M_Abdul_Somed" target="_blank">X (Twitter)</a> &bull; '
+        '<a href="https://' + 'x.com/M_Abdul_Somed" target="_blank">ASM DigPro Storefront</a> &bull; '
         '<a href="https://' + 'selar.com/m/M_Abdul_Somed" target="_blank">Selar Store</a>'
         '</div>'
     )
@@ -4773,7 +4774,7 @@ with tab_factory:
 
         client_social_url = st.text_input(
             "Client Website or Social Link (Optional):",
-            placeholder="e.g. https://x.com or https://clientwebsite.com",
+            placeholder="e.g. https://samedguggisberg-hub.github.io/asm-digpro-store/ or https://clientwebsite.com",
             max_chars=160,
         )
         white_label_mode = st.checkbox(
