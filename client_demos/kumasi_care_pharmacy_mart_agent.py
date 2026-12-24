@@ -1,4 +1,5 @@
-# Version: 2.3.1 (2026-12-24)
+# Version: 2.3.2 (2026-12-24)
+# - Removed redundant Ghana & Global pill badge since the hero banner already displays 📍 Adum, Kumasi, Ghana.
 # - Fixed mobile tab text overlap with horizontal tab scroll + concise labels, replaced tall stacked mobile metrics with compact pill strip, and fixed Storefront CTA URL.
 # - Added ?staff=1 private staff routing (keeps Owner tab visible on demo while hiding it on live client URLs unless ?staff=1 is opened).
 # - Updated coverage metric from 'Kumasi & Global' to 'Ghana & Global' to reflect nationwide & international availability.
@@ -569,7 +570,6 @@ notes_block = "\n".join(f"- {n}" for n in live_memories) if live_memories else "
 st.markdown(
     '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">'
     '<span style="padding:5px 10px;border-radius:999px;background:rgba(13,148,136,0.16);border:1px solid rgba(13,148,136,0.4);color:#5eead4;font-size:12.5px;font-weight:600;">⚡ &lt;2s AI (24/7)</span>'
-    '<span style="padding:5px 10px;border-radius:999px;background:rgba(148,163,184,0.12);border:1px solid rgba(148,163,184,0.28);color:#e2e8f0;font-size:12.5px;font-weight:600;">📍 Ghana &amp; Global</span>'
     '<span style="padding:5px 10px;border-radius:999px;background:rgba(148,163,184,0.12);border:1px solid rgba(148,163,184,0.28);color:#e2e8f0;font-size:12.5px;font-weight:600;">💬 12+ Languages (Twi &amp; Global)</span>'
     '</div>',
     unsafe_allow_html=True,

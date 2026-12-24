@@ -1,4 +1,5 @@
-# Version: 3.5.1 (2026-12-24)
+# Version: 3.5.2 (2026-12-24)
+# - Removed redundant Ghana & Global badge from Agency Studio top bar; generated client agents automatically render the client's exact City & Country ({LOCATION}) in their hero banner.
 # - Removed redundant Save & Launch local-port column from Step 4 so generated client agents present two clean download actions (.py and Deploy ZIP).
 # - Made generated client agent launcher cloud-aware (explaining why localhost:8502 is local-only on Streamlit Cloud) and added --server.address 0.0.0.0 + port readiness verification for local launches.
 # - Replaced stacked mobile metrics with compact 1-row pill strip and added non-overlapping mobile tab CSS & concise labels across Agency Studio and embedded client templates.
@@ -2728,7 +2729,6 @@ st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
 st.markdown(
     '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">'
     '<span style="padding:5px 10px;border-radius:999px;background:rgba(13,148,136,0.16);border:1px solid rgba(13,148,136,0.4);color:#5eead4;font-size:12.5px;font-weight:600;">🏢 Production Ready</span>'
-    '<span style="padding:5px 10px;border-radius:999px;background:rgba(148,163,184,0.12);border:1px solid rgba(148,163,184,0.28);color:#e2e8f0;font-size:12.5px;font-weight:600;">📍 Ghana &amp; Global</span>'
     '<span style="padding:5px 10px;border-radius:999px;background:rgba(148,163,184,0.12);border:1px solid rgba(148,163,184,0.28);color:#e2e8f0;font-size:12.5px;font-weight:600;">⚡ AI + WhatsApp + BI</span>'
     '</div>',
     unsafe_allow_html=True,
