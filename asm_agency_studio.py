@@ -1,4 +1,5 @@
-# Version: 3.5.0 (2026-12-24)
+# Version: 3.5.1 (2026-12-24)
+# - Removed redundant Save & Launch local-port column from Step 4 so generated client agents present two clean download actions (.py and Deploy ZIP).
 # - Made generated client agent launcher cloud-aware (explaining why localhost:8502 is local-only on Streamlit Cloud) and added --server.address 0.0.0.0 + port readiness verification for local launches.
 # - Replaced stacked mobile metrics with compact 1-row pill strip and added non-overlapping mobile tab CSS & concise labels across Agency Studio and embedded client templates.
 # - Added automatic # Version header sync for What's new banner and mobile non-overlapping tab CSS.
@@ -4996,7 +4997,7 @@ with tab_factory:
             st.caption(note)
         for warning in built["warnings"]:
             st.warning(warning)
-        st.markdown('<div class="asm-step-hdr">Step 4 of 4 — Preview, Download, or Test</div>', unsafe_allow_html=True)
+        st.markdown('<div class="asm-step-hdr">Step 4 of 4 — Preview &amp; Download</div>', unsafe_allow_html=True)
         st.caption(f"Generated source ready to review or download: `{built['slug']}_agent.py`.")
         with st.container(border=True):
             st.caption("Live Agent Preview")
@@ -5007,7 +5008,7 @@ with tab_factory:
             )
         with st.expander("👀 Inspect Generated Python Source Code", expanded=False):
             st.code(built["code"], language="python")
-        col_dl, col_zip, col_run = st.columns(3)
+        col_dl, col_zip = st.columns(2)
         with col_dl:
             st.download_button(
                 f"⬇️ Download {built['slug']}_agent.py",
@@ -5027,71 +5028,6 @@ with tab_factory:
                 key="download_deploy_zip",
                 width="stretch",
             )
-        with col_run:
-            if built["syntax_ok"] and st.button(
-                f"🚀 Save & Launch {built['slug']}_agent.py",
-                key="launch_built_agent",
-                width="stretch",
-            ):
-                base_dir = os.path.dirname(os.path.abspath(__file__))
-                target_path = os.path.join(base_dir, f"{built['slug']}_agent.py")
-                _host_hdr = ""
-                try:
-                    _host_hdr = str(st.context.headers.get("Host", "")).lower()
-                except Exception:
-                    pass
-                _is_cloud = ("streamlit.app" in _host_hdr) or base_dir.startswith("/mount/src")
-                if _is_cloud:
-                    st.info(
-                        f"✅ **{built['name']}** (`{built['slug']}_agent.py`) is syntax-verified and saved in **4. Clients & Leads**! "
-                        "Because you are on Streamlit Cloud, `localhost:8502` cannot open from your phone/PC browser—use **Download Agent (.py)** above to deploy it as its own public Streamlit Cloud URL or run it locally on your ThinkPad."
-                    )
-                else:
-                    running = _launched_agents().get(built["slug"])
-                    if running and running["process"].poll() is None:
-                        st.info(f"Already running: open http://localhost:{running['port']} in a new browser tab.")
-                    else:
-                        launch_port = find_free_port()
-                        if launch_port is None:
-                            st.error("No free port between 8502 and 8600. Close an agent you no longer need.")
-                        else:
-                            try:
-                                with open(target_path, "w", encoding="utf-8") as f:
-                                    f.write(built["code"])
-                                process = subprocess.Popen(
-                                    [
-                                        sys.executable,
-                                        "-m",
-                                        "streamlit",
-                                        "run",
-                                        target_path,
-                                        "--server.address",
-                                        "0.0.0.0",
-                                        "--server.port",
-                                        str(launch_port),
-                                        "--server.headless",
-                                        "true",
-                                    ],
-                                    cwd=base_dir,
-                                )
-                                import time as _t
-                                _ready = False
-                                for _ in range(12):
-                                    _t.sleep(0.35)
-                                    if process.poll() is not None:
-                                        break
-                                    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as _s:
-                                        if _s.connect_ex(("127.0.0.1", launch_port)) == 0:
-                                            _ready = True
-                                            break
-                                if _ready:
-                                    _launched_agents()[built["slug"]] = {"port": launch_port, "process": process}
-                                    st.success(f"Launched! Open http://localhost:{launch_port} in a new browser tab.")
-                                else:
-                                    st.error(f"Agent failed to bind on port {launch_port}. Check the generated file or run `streamlit run {built['slug']}_agent.py` locally.")
-                            except OSError as error:
-                                st.error(f"Could not start the agent: {error}")
-
 with tab_learn:
     st.subheader(f"Shared Cloud Memory for: `{active_client_id}`")
     st.caption(
