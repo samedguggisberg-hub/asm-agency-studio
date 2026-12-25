@@ -1,4 +1,5 @@
-# Version: 2.3.2 (2026-12-24)
+# Version: 2.4.0 (2026-12-25)
+# - Added 1-click WhatsApp Daily Closing Summary and Printable Shop Counter QR Code Poster inside Owner Portal.
 # - Removed redundant Ghana & Global pill badge since the hero banner already displays 📍 Adum, Kumasi, Ghana.
 # - Fixed mobile tab text overlap with horizontal tab scroll + concise labels, replaced tall stacked mobile metrics with compact pill strip, and fixed Storefront CTA URL.
 # - Added ?staff=1 private staff routing (keeps Owner tab visible on demo while hiding it on live client URLs unless ?staff=1 is opened).
@@ -144,6 +145,7 @@ from global_booking import (
     build_whatsapp_link,
     normalize_international_phone,
     render_global_confirmation_actions,
+    render_owner_counter_qr,
     send_owner_email_alert,
 )
 from pharmacy_cart import calculate_cart_total, format_currency
@@ -987,9 +989,20 @@ if tab_owner is not None:
                       {"created_at": "2026-12-22 10:40", "customer": "Kwame Boateng (KNUST)", "request": "First-Aid Kit Delivery", "status": "Dispatched"},
                       {"created_at": "2026-12-22 12:10", "customer": "Efua Asante (Bantama)", "request": "Pharmacist Consultation", "status": "Pending"},
                   ]
-              m1, m2 = st.columns(2)
+              m1, m2, m3 = st.columns([1, 1, 1.3])
               m1.metric("📅 Total Bookings", len(leads))
               m2.metric("☁️ Live Sync Source", source)
+              _latest_preview = "; ".join(str(x)[:70] for x in leads[:3]) if leads else "No bookings logged yet"
+              _daily_msg = (
+                  f"📊 {BUSINESS_NAME} — Daily Closing Summary ({datetime.now().strftime('%Y-%m-%d')})\n"
+                  f"• Total Bookings/Orders: {len(leads)}\n"
+                  f"• Sync Backend: {source}\n"
+                  f"• Latest Activity: {_latest_preview}"
+              )
+              _owner_digits = re.sub(r"\D", "", str(WHATSAPP_NUMBER))
+              with m3:
+                  if 8 <= len(_owner_digits) <= 15:
+                      st.link_button("📲 Send Daily Summary to WhatsApp", build_whatsapp_link(_owner_digits, _daily_msg), width="stretch")
               if leads:
                   for idx, entry in enumerate(leads, start=1):
                       text_entry = str(entry)
@@ -1017,6 +1030,7 @@ if tab_owner is not None:
                   st.download_button("⬇️ Export Bookings (CSV / Excel)", data=csv_data.encode("utf-8"), file_name=f"{CLIENT_ID}_bookings.csv", mime="text/csv")
               else:
                   st.info("No bookings recorded yet.")
+              render_owner_counter_qr(BUSINESS_NAME, LOCATION, CLIENT_ID)
           else:
               st.error(owner_msg or "Incorrect Staff PIN.")
 
