@@ -1,4 +1,5 @@
-# Version: 3.6.0 (2026-12-25)
+# Version: 3.7.0 (2026-12-25)
+# - Added zero-dependency Printable Shop Counter QR Code Poster generator inside client Owner Portals (?staff=1).
 # - Added unique Order/Booking Receipt Reference (ASM-YYYY-XXXX) in global_booking.py and 1-click WhatsApp Daily Closing Summary in Owner Portals.
 # - Restricted Sales & KPIs tab to staff/owner view (?staff=1) so public visitors get a clean single-screen AI Concierge.
 # - Cleaned Client Website placeholder and updated optional header link label to '🌐 Website'.
@@ -899,6 +900,7 @@ st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
 #     build_whatsapp_link,
 #     normalize_international_phone,
 #     render_global_confirmation_actions,
+#     render_owner_counter_qr,
 #     send_owner_email_alert,
 # )
 #
@@ -1552,6 +1554,7 @@ st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
 #     build_whatsapp_link,
 #     normalize_international_phone,
 #     render_global_confirmation_actions,
+#     render_owner_counter_qr,
 #     send_owner_email_alert,
 # )
 #
@@ -2788,6 +2791,7 @@ from global_booking import (
     build_whatsapp_link,
     normalize_international_phone,
     render_global_confirmation_actions,
+    render_owner_counter_qr,
     send_owner_email_alert,
 )
 
@@ -3433,6 +3437,7 @@ if tab_owner is not None:
                       safe_rows.append(f'{i},"{cell}"')
                   csv_data = "Booking_Number,Details\n" + "\n".join(safe_rows)
                   st.download_button("⬇️ Export Bookings (CSV / Excel)", data=csv_data.encode("utf-8"), file_name=f"{CLIENT_ID}_bookings.csv", mime="text/csv")
+              render_owner_counter_qr(BUSINESS_NAME, LOCATION, CLIENT_ID)
               else:
                   st.info("No bookings recorded yet.")
           else:
@@ -3501,6 +3506,7 @@ from global_booking import (
     build_whatsapp_link,
     normalize_international_phone,
     render_global_confirmation_actions,
+    render_owner_counter_qr,
     send_owner_email_alert,
 )
 
@@ -4269,6 +4275,7 @@ if tab_owner is not None:
                       safe_rows.append(f'{i},"{cell}"')
                   csv_data = "Booking_Number,Details\n" + "\n".join(safe_rows)
                   st.download_button("⬇️ Export Bookings (CSV / Excel)", data=csv_data.encode("utf-8"), file_name=f"{CLIENT_ID}_bookings.csv", mime="text/csv")
+              render_owner_counter_qr(BUSINESS_NAME, LOCATION, CLIENT_ID)
               else:
                   st.info("No bookings recorded yet.")
           else:
