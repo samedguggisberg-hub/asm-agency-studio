@@ -146,9 +146,13 @@ from global_booking import (
     build_whatsapp_link,
     normalize_international_phone,
     render_global_confirmation_actions,
-    render_owner_counter_qr,
     send_owner_email_alert,
 )
+try:
+    from global_booking import render_owner_counter_qr
+except ImportError:
+    def render_owner_counter_qr(business_name: str, location: str, client_id: str) -> None:
+        pass
 from pharmacy_cart import calculate_cart_total, format_currency
 from sales_upload import EmptySalesUploadError, parse_sales_upload
 

@@ -116,17 +116,12 @@ def render_global_confirmation_actions(
     customer_phone,
     service_summary,
     appointment_dt,
-    receipt_prefix="",
 ):
-    """Displays tenant-branded receipt reference plus side-by-side Calendar & WhatsApp confirmation buttons."""
-    import hashlib as _hl, re as _re
-    _clean_pfx = _re.sub(r"[^A-Z0-9]", "", str(receipt_prefix or "").upper())[:6]
-    if not _clean_pfx:
-        _words = [w for w in _re.findall(r"[A-Za-z0-9]+", str(business_name)) if w]
-        _clean_pfx = ("".join(w[0] for w in _words[:4]).upper() if len(_words) >= 2 else (_words[0][:3].upper() if _words else "REF"))
+    """Displays unique receipt reference plus side-by-side Calendar & WhatsApp confirmation buttons."""
+    import hashlib as _hl
     _raw_sig = f"{business_name}|{customer_name}|{customer_phone}|{appointment_dt.strftime('%Y-%m-%d %H:%M')}".encode("utf-8")
     _code_num = int(_hl.sha256(_raw_sig).hexdigest()[:8], 16) % 9000 + 1000
-    receipt_ref = f"{_clean_pfx}-{appointment_dt.year}-{_code_num}"
+    receipt_ref = f"ASM-{appointment_dt.year}-{_code_num}"
     st.info(f"🧾 **Order / Booking Receipt Ref:** `{receipt_ref}` — keep this code for fast counter or WhatsApp verification.")
 
     clean_biz_wa = normalize_international_phone(business_whatsapp)
