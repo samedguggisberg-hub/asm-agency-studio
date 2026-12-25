@@ -1,4 +1,5 @@
-# Version: 2.4.0 (2026-12-25)
+# Version: 2.5.0 (2026-12-25)
+# - Added tenant receipt prefix (KCP-YYYY-XXXX) and standardized Offerings, Fees & Operating Hours prompt header.
 # - Added 1-click WhatsApp Daily Closing Summary and Printable Shop Counter QR Code Poster inside Owner Portal.
 # - Removed redundant Ghana & Global pill badge since the hero banner already displays 📍 Adum, Kumasi, Ghana.
 # - Fixed mobile tab text overlap with horizontal tab scroll + concise labels, replaced tall stacked mobile metrics with compact pill strip, and fixed Storefront CTA URL.
@@ -161,6 +162,7 @@ SERVICES_INFO = "- Prescription Refill & OTC Medicine — From GHS 20\n- Blood P
 CONVERSION_GOAL = "Quick Order & WhatsApp Checkout"
 ACCENT_COLOR = "#0d9488"
 CLIENT_URL = ""
+RECEIPT_PREFIX = "KCP"
 WHITE_LABEL = False
 
 
@@ -473,7 +475,7 @@ def ask_concierge(messages, live_updates):
     system_prompt = (
         f"CRITICAL LANGUAGE INSTRUCTION: {_lang_directive}\n"
         f"You are the friendly, professional AI concierge for {BUSINESS_NAME} ({INDUSTRY}) in {LOCATION}.\n"
-        f"Services, Prices & Hours:\n{SERVICES_INFO}\n\n"
+        f"Offerings, Fees & Operating Hours:\n{SERVICES_INFO}\n\n"
         f"Live Business Updates & FAQs:\n{updates_block}\n\n"
         f"Primary Goal: {CONVERSION_GOAL}. Answer directly using only the prices and details above, "
         "and encourage visitors to use the booking form on the right to lock in their slot.\n"
@@ -807,6 +809,7 @@ with tab_public:
                         customer_phone=formatted_phone,
                         service_summary=details.strip() or CONVERSION_GOAL,
                         appointment_dt=appt_dt,
+                    receipt_prefix=RECEIPT_PREFIX,
                     )
                 except Exception as error:
                     print(f"Confirmation actions failed: {type(error).__name__}")
