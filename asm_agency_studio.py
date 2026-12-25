@@ -1,4 +1,5 @@
-# Version: 3.5.3 (2026-12-24)
+# Version: 3.5.4 (2026-12-25)
+# - Restricted Sales & KPIs tab to staff/owner view (?staff=1) so public visitors get a clean single-screen AI Concierge.
 # - Cleaned Client Website placeholder and updated optional header link label to '🌐 Website'.
 # - Removed redundant Ghana & Global badge from Agency Studio top bar; generated client agents automatically render the client's exact City & Country ({LOCATION}) in their hero banner.
 # - Removed redundant Save & Launch local-port column from Step 4 so generated client agents present two clean download actions (.py and Deploy ZIP).
@@ -3883,7 +3884,8 @@ _show_owner_tab = (str(st.query_params.get("staff", "")).strip() == "1") or bool
 if _show_owner_tab:
     tab_public, tab_analytics, tab_owner = st.tabs(["💬 Concierge", "📊 Sales & KPIs", "🔐 Owner"])
 else:
-    tab_public, tab_analytics = st.tabs(["💬 Concierge", "📊 Sales & KPIs"])
+    tab_public = st.container()
+    tab_analytics = None
     tab_owner = None
 
 with tab_public:
@@ -4080,133 +4082,133 @@ with tab_public:
                     print(f"Confirmation actions failed: {type(error).__name__}")
                     st.info("Your request was received. The business will contact you.")
 
-with tab_analytics:
-    if not owner_ok:
-        st.info("🔐 The sales analytics studio is private. Enter the staff PIN in the Receptionist & Owner Portal tab to unlock it.")
-    else:
-        st.subheader("📊 Sales & Operations Chart Studio")
-        up_col, sample_col = st.columns([2, 1])
-        with up_col:
-            uploaded = st.file_uploader("Upload CSV or Excel (.xlsx) Report:", type=["csv", "xlsx"])
-        with sample_col:
-            sample_csv = (
-                "Date,Branch,Product,Units_Sold,Revenue_GHS\n"
-                "2026-11-01,Adum,Vitamin C Pack,45,1350\n"
-                "2026-11-02,Ahodwo,Pain Relief Gel,30,1200\n"
-                "2026-11-03,Adum,First Aid Kit,18,2700\n"
-                "2026-11-04,Bantama,Blood Pressure Monitor,12,4200\n"
-                "2026-11-05,Ahodwo,Vitamin C Pack,52,1560\n"
-            )
-            st.write("")
-            st.download_button("📥 Download Sample Sales CSV", data=sample_csv.encode("utf-8"), file_name="sample_business_sales.csv", mime="text/csv", width="stretch")
-
-        if uploaded:
-            read_failed = False
-            try:
-                upload_bytes = uploaded.getvalue()
-                upload_fingerprint = hashlib.sha256(
-                    uploaded.name.encode("utf-8") + b"\0" + upload_bytes
-                ).hexdigest()
-                cached_upload = st.session_state.get("sales_upload_cache")
-                if (
-                    isinstance(cached_upload, dict)
-                    and cached_upload.get("fingerprint") == upload_fingerprint
-                ):
-                    df = cached_upload["dataframe"].copy()
-                else:
-                    with st.spinner("Reading the uploaded report..."):
-                        df = _cached_sales_upload(uploaded.name, upload_bytes)
-                    st.session_state["sales_upload_cache"] = {
-                        "fingerprint": upload_fingerprint,
-                        "dataframe": df,
-                    }
-            except (EmptySalesUploadError, ValueError, OSError, ImportError) as read_err:
-                st.error(f"Could not read the uploaded report: {read_err}")
-                df = pd.DataFrame()
-                read_failed = True
-
-            if not df.empty:
-                all_cols = df.columns.tolist()
-                num_cols = df.select_dtypes(include="number").columns.tolist()
-                c_x, c_y, c_type = st.columns(3)
-                x_col = c_x.selectbox("Category / Date (X-Axis):", all_cols)
-                y_col = c_y.selectbox("Metric / Value (Y-Axis):", num_cols if num_cols else all_cols)
-                chart_type = c_type.selectbox("Chart Type:", ["Bar Chart", "Line Chart", "Area Chart"])
-
-                k1, k2, k3, k4 = st.columns(4)
-                k1.metric("📄 Total Records", f"{len(df):,}")
-                if num_cols and y_col in num_cols:
-                    total_val = df[y_col].sum()
-                    avg_val = df[y_col].mean()
-                    grouped_series = df.groupby(x_col)[y_col].sum()
-                    top_cat = str(grouped_series.idxmax()) if not grouped_series.empty else "N/A"
-                    currency_prefix = (
-                        "GHS "
-                        if "GHS" in str(y_col).upper()
-                        else "USD "
-                        if "USD" in str(y_col).upper()
-                        else ""
-                    )
-                    k2.metric(f"💰 Total {y_col}", f"{currency_prefix}{total_val:,.2f}")
-                    k3.metric(f"📊 Average {y_col}", f"{currency_prefix}{avg_val:,.2f}")
-                    k4.metric(f"🏆 Top {x_col}", top_cat[:24])
-                    chart_df = _cached_sales_chart(df, x_col, y_col)
-                    if chart_type == "Bar Chart":
-                        st.bar_chart(chart_df, width="stretch")
-                    elif chart_type == "Line Chart":
-                        st.line_chart(chart_df, width="stretch")
-                    else:
-                        st.area_chart(chart_df, width="stretch")
-                else:
-                    k2.metric("🔢 Columns", len(all_cols))
-                    k3.metric("🏷️ Unique Categories", df[x_col].nunique())
-                    k4.metric("📁 File", uploaded.name[:20])
-                    st.bar_chart(_cached_sales_chart(df, x_col), width="stretch")
-
-                st.markdown("#### 🤖 Ask AI Executive Analyst")
-                q_cols = st.columns(3)
-                preset_q = None
-                if q_cols[0].button("🔍 Key Trends & Summary", width="stretch"):
-                    preset_q = "Summarize the top 3 key trends, highest performers, and lowest performers in this dataset."
-                if q_cols[1].button("💡 Revenue / Growth Ideas", width="stretch"):
-                    preset_q = "Based on these numbers, what 3 practical actions can improve performance?"
-                if q_cols[2].button("⚠️ Spot Anomalies", width="stretch"):
-                    preset_q = "Are there any unusual spikes, drops, or missing values I should investigate?"
-
-                custom_q = st.text_input("Or ask a custom question about your spreadsheet:")
-                active_q = custom_q.strip() or preset_q
-                if active_q:
-                    stats_context = (
-                        f"Columns: {all_cols}\nRow count: {len(df)}\n"
-                        f"Numeric summary:\n{df.describe(include='all').to_string()[:2500]}\n\n"
-                        f"Top grouped totals ({y_col} by {x_col}):\n"
-                        f"{df.groupby(x_col)[y_col].sum().head(15).to_string() if (num_cols and y_col in num_cols) else df[x_col].value_counts().head(15).to_string()}"
-                    )
-                    with st.spinner("Analyzing spreadsheet..."):
-                        insight = (
-                analyze_with_ai(stats_context, active_q, notes_block)
-                if allow_action("analysis", 20, 100, 3600)
-                else "Too many analysis requests right now. Please try again later."
-            )
-                    with st.container(border=True):
-                        st.markdown(insight)
-                    wa_digits = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
-                    if wa_digits:
-                        wa_summary_url = build_whatsapp_link(
-                            wa_digits,
-                            f"📊 {BUSINESS_NAME} AI Report:\n{insight[:700]}",
-                        )
-                        st.link_button("📲 Share Executive Summary on WhatsApp", wa_summary_url)
-                    save_memory(CLIENT_ID, "analyst_log", f"File: {uploaded.name} | Q: {active_q[:120]} -> {insight[:240]}")
-
-                with st.expander("📋 Preview Raw Spreadsheet Rows", expanded=False):
-                    st.dataframe(df, width="stretch")
-            elif not read_failed:
-                st.info("The spreadsheet has headers but no data rows to analyze.")
+if tab_analytics is not None:
+    with tab_analytics:
+        if not owner_ok:
+            st.info("🔐 The sales analytics studio is private. Enter the staff PIN in the Receptionist & Owner Portal tab to unlock it.")
         else:
-            st.session_state.pop("sales_upload_cache", None)
-            st.info("Upload a CSV or Excel file above to view live KPIs, charts, and AI executive insights.")
+            st.subheader("📊 Sales & Operations Chart Studio")
+            up_col, sample_col = st.columns([2, 1])
+            with up_col:
+                uploaded = st.file_uploader("Upload CSV or Excel (.xlsx) Report:", type=["csv", "xlsx"])
+            with sample_col:
+                sample_csv = (
+                    "Date,Branch,Product,Units_Sold,Revenue_GHS\n"
+                    "2026-11-01,Adum,Vitamin C Pack,45,1350\n"
+                    "2026-11-02,Ahodwo,Pain Relief Gel,30,1200\n"
+                    "2026-11-03,Adum,First Aid Kit,18,2700\n"
+                    "2026-11-04,Bantama,Blood Pressure Monitor,12,4200\n"
+                    "2026-11-05,Ahodwo,Vitamin C Pack,52,1560\n"
+                )
+                st.write("")
+                st.download_button("📥 Download Sample Sales CSV", data=sample_csv.encode("utf-8"), file_name="sample_business_sales.csv", mime="text/csv", width="stretch")
 
+            if uploaded:
+                read_failed = False
+                try:
+                    upload_bytes = uploaded.getvalue()
+                    upload_fingerprint = hashlib.sha256(
+                        uploaded.name.encode("utf-8") + b"\0" + upload_bytes
+                    ).hexdigest()
+                    cached_upload = st.session_state.get("sales_upload_cache")
+                    if (
+                        isinstance(cached_upload, dict)
+                        and cached_upload.get("fingerprint") == upload_fingerprint
+                    ):
+                        df = cached_upload["dataframe"].copy()
+                    else:
+                        with st.spinner("Reading the uploaded report..."):
+                            df = _cached_sales_upload(uploaded.name, upload_bytes)
+                        st.session_state["sales_upload_cache"] = {
+                            "fingerprint": upload_fingerprint,
+                            "dataframe": df,
+                        }
+                except (EmptySalesUploadError, ValueError, OSError, ImportError) as read_err:
+                    st.error(f"Could not read the uploaded report: {read_err}")
+                    df = pd.DataFrame()
+                    read_failed = True
+
+                if not df.empty:
+                    all_cols = df.columns.tolist()
+                    num_cols = df.select_dtypes(include="number").columns.tolist()
+                    c_x, c_y, c_type = st.columns(3)
+                    x_col = c_x.selectbox("Category / Date (X-Axis):", all_cols)
+                    y_col = c_y.selectbox("Metric / Value (Y-Axis):", num_cols if num_cols else all_cols)
+                    chart_type = c_type.selectbox("Chart Type:", ["Bar Chart", "Line Chart", "Area Chart"])
+
+                    k1, k2, k3, k4 = st.columns(4)
+                    k1.metric("📄 Total Records", f"{len(df):,}")
+                    if num_cols and y_col in num_cols:
+                        total_val = df[y_col].sum()
+                        avg_val = df[y_col].mean()
+                        grouped_series = df.groupby(x_col)[y_col].sum()
+                        top_cat = str(grouped_series.idxmax()) if not grouped_series.empty else "N/A"
+                        currency_prefix = (
+                            "GHS "
+                            if "GHS" in str(y_col).upper()
+                            else "USD "
+                            if "USD" in str(y_col).upper()
+                            else ""
+                        )
+                        k2.metric(f"💰 Total {y_col}", f"{currency_prefix}{total_val:,.2f}")
+                        k3.metric(f"📊 Average {y_col}", f"{currency_prefix}{avg_val:,.2f}")
+                        k4.metric(f"🏆 Top {x_col}", top_cat[:24])
+                        chart_df = _cached_sales_chart(df, x_col, y_col)
+                        if chart_type == "Bar Chart":
+                            st.bar_chart(chart_df, width="stretch")
+                        elif chart_type == "Line Chart":
+                            st.line_chart(chart_df, width="stretch")
+                        else:
+                            st.area_chart(chart_df, width="stretch")
+                    else:
+                        k2.metric("🔢 Columns", len(all_cols))
+                        k3.metric("🏷️ Unique Categories", df[x_col].nunique())
+                        k4.metric("📁 File", uploaded.name[:20])
+                        st.bar_chart(_cached_sales_chart(df, x_col), width="stretch")
+
+                    st.markdown("#### 🤖 Ask AI Executive Analyst")
+                    q_cols = st.columns(3)
+                    preset_q = None
+                    if q_cols[0].button("🔍 Key Trends & Summary", width="stretch"):
+                        preset_q = "Summarize the top 3 key trends, highest performers, and lowest performers in this dataset."
+                    if q_cols[1].button("💡 Revenue / Growth Ideas", width="stretch"):
+                        preset_q = "Based on these numbers, what 3 practical actions can improve performance?"
+                    if q_cols[2].button("⚠️ Spot Anomalies", width="stretch"):
+                        preset_q = "Are there any unusual spikes, drops, or missing values I should investigate?"
+
+                    custom_q = st.text_input("Or ask a custom question about your spreadsheet:")
+                    active_q = custom_q.strip() or preset_q
+                    if active_q:
+                        stats_context = (
+                            f"Columns: {all_cols}\nRow count: {len(df)}\n"
+                            f"Numeric summary:\n{df.describe(include='all').to_string()[:2500]}\n\n"
+                            f"Top grouped totals ({y_col} by {x_col}):\n"
+                            f"{df.groupby(x_col)[y_col].sum().head(15).to_string() if (num_cols and y_col in num_cols) else df[x_col].value_counts().head(15).to_string()}"
+                        )
+                        with st.spinner("Analyzing spreadsheet..."):
+                            insight = (
+                    analyze_with_ai(stats_context, active_q, notes_block)
+                    if allow_action("analysis", 20, 100, 3600)
+                    else "Too many analysis requests right now. Please try again later."
+                )
+                        with st.container(border=True):
+                            st.markdown(insight)
+                        wa_digits = re.sub(r"\D", "", BUSINESS_WHATSAPP or "")
+                        if wa_digits:
+                            wa_summary_url = build_whatsapp_link(
+                                wa_digits,
+                                f"📊 {BUSINESS_NAME} AI Report:\n{insight[:700]}",
+                            )
+                            st.link_button("📲 Share Executive Summary on WhatsApp", wa_summary_url)
+                        save_memory(CLIENT_ID, "analyst_log", f"File: {uploaded.name} | Q: {active_q[:120]} -> {insight[:240]}")
+
+                    with st.expander("📋 Preview Raw Spreadsheet Rows", expanded=False):
+                        st.dataframe(df, width="stretch")
+                elif not read_failed:
+                    st.info("The spreadsheet has headers but no data rows to analyze.")
+            else:
+                st.session_state.pop("sales_upload_cache", None)
+                st.info("Upload a CSV or Excel file above to view live KPIs, charts, and AI executive insights.")
 if tab_owner is not None:
   with tab_owner:
       st.subheader(f"📋 {BUSINESS_NAME} — Receptionist & Owner Portal")
