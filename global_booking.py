@@ -117,16 +117,22 @@ def render_global_confirmation_actions(
     service_summary,
     appointment_dt,
 ):
-    """Displays side-by-side Calendar & WhatsApp confirmation buttons after saving a lead."""
+    """Displays unique receipt reference plus side-by-side Calendar & WhatsApp confirmation buttons."""
+    import hashlib as _hl
+    _raw_sig = f"{business_name}|{customer_name}|{customer_phone}|{appointment_dt.strftime('%Y-%m-%d %H:%M')}".encode("utf-8")
+    _code_num = int(_hl.sha256(_raw_sig).hexdigest()[:8], 16) % 9000 + 1000
+    receipt_ref = f"ASM-{appointment_dt.year}-{_code_num}"
+    st.info(f"🧾 **Order / Booking Receipt Ref:** `{receipt_ref}` — keep this code for fast counter or WhatsApp verification.")
+
     clean_biz_wa = normalize_international_phone(business_whatsapp)
     cal_url = build_google_calendar_link(
-        title=f"{business_name} — {service_summary}",
+        title=f"{business_name} — {service_summary} ({receipt_ref})",
         start_dt=appointment_dt,
         location=location,
-        details=f"Booked by {customer_name} ({customer_phone})",
+        details=f"Receipt Ref: {receipt_ref} | Booked by {customer_name} ({customer_phone})",
     )
     wa_msg = (
-        f"Hello {business_name}, my name is {customer_name} ({customer_phone}). "
+        f"Hello {business_name} (Ref: {receipt_ref}), my name is {customer_name} ({customer_phone}). "
         f"I just booked: {service_summary} for {appointment_dt.strftime('%Y-%m-%d at %I:%M %p')}."
     )
     wa_url = build_whatsapp_link(clean_biz_wa, wa_msg)

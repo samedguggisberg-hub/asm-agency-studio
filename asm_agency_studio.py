@@ -1,4 +1,5 @@
-# Version: 3.5.4 (2026-12-25)
+# Version: 3.6.0 (2026-12-25)
+# - Added unique Order/Booking Receipt Reference (ASM-YYYY-XXXX) in global_booking.py and 1-click WhatsApp Daily Closing Summary in Owner Portals.
 # - Restricted Sales & KPIs tab to staff/owner view (?staff=1) so public visitors get a clean single-screen AI Concierge.
 # - Cleaned Client Website placeholder and updated optional header link label to '🌐 Website'.
 # - Removed redundant Ghana & Global badge from Agency Studio top bar; generated client agents automatically render the client's exact City & Country ({LOCATION}) in their hero banner.
@@ -3393,9 +3394,20 @@ if tab_owner is not None:
               if holds_secret_key() and not os.environ.get("ASM_DEMO_MODE"):
                   st.warning("⚠️ This app is using the database MASTER key. That is fine on your own laptop for testing, but never deploy it for a client this way. Use the public key plus the client token made in the studio (see README.md).")
               leads, source = load_shared_memory(client_id=CLIENT_ID, memory_type="lead_log", limit=100)
-              m1, m2 = st.columns(2)
+              m1, m2, m3 = st.columns([1, 1, 1.3])
               m1.metric("📅 Total Bookings", len(leads))
               m2.metric("☁️ Live Sync Source", source)
+              _latest_preview = "; ".join(str(x)[:70] for x in leads[:3]) if leads else "No bookings logged yet"
+              _daily_msg = (
+                  f"📊 {BUSINESS_NAME} — Daily Closing Summary ({datetime.now().strftime('%Y-%m-%d')})\n"
+                  f"• Total Bookings/Orders: {len(leads)}\n"
+                  f"• Sync Backend: {source}\n"
+                  f"• Latest Activity: {_latest_preview}"
+              )
+              _owner_digits = re.sub(r"\D", "", str(WHATSAPP_NUMBER))
+              with m3:
+                  if 8 <= len(_owner_digits) <= 15:
+                      st.link_button("📲 Send Daily Summary to WhatsApp", build_whatsapp_link(_owner_digits, _daily_msg), width="stretch")
               if leads:
                   for idx, entry in enumerate(leads, start=1):
                       text_entry = str(entry)
@@ -4218,9 +4230,20 @@ if tab_owner is not None:
               if holds_secret_key():
                   st.warning("⚠️ This app is using the database MASTER key. That is fine on your own laptop for testing, but never deploy it for a client this way. Use the public key plus the client token made in the studio (see README.md).")
               leads, source = load_shared_memory(client_id=CLIENT_ID, memory_type="lead_log", limit=100)
-              m1, m2 = st.columns(2)
+              m1, m2, m3 = st.columns([1, 1, 1.3])
               m1.metric("📅 Total Bookings", len(leads))
               m2.metric("☁️ Live Sync Source", source)
+              _latest_preview = "; ".join(str(x)[:70] for x in leads[:3]) if leads else "No bookings logged yet"
+              _daily_msg = (
+                  f"📊 {BUSINESS_NAME} — Daily Closing Summary ({datetime.now().strftime('%Y-%m-%d')})\n"
+                  f"• Total Bookings/Orders: {len(leads)}\n"
+                  f"• Sync Backend: {source}\n"
+                  f"• Latest Activity: {_latest_preview}"
+              )
+              _owner_digits = re.sub(r"\D", "", str(WHATSAPP_NUMBER))
+              with m3:
+                  if 8 <= len(_owner_digits) <= 15:
+                      st.link_button("📲 Send Daily Summary to WhatsApp", build_whatsapp_link(_owner_digits, _daily_msg), width="stretch")
               if leads:
                   for idx, entry in enumerate(leads, start=1):
                       text_entry = str(entry)
