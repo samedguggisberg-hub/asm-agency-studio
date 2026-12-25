@@ -1,4 +1,5 @@
-# Version: 4.0.0 (2026-12-25)
+# Version: 4.0.1 (2026-12-25)
+# - Deduplicated Built Client Portfolio entries by client_id so repeated builds never create duplicate cards.
 # - Standardized Tabs 2 (Knowledge), 3 (Logic), and 4 (Clients & Leads) with universal institutional presets, 1-click preset loaders, and deduplicated lead rendering.
 # - Removed 1,876 lines of dead commented-out legacy templates for faster startup and cleaner maintainability.
 # - Standardized all active form labels, AI prompts, and Tab 2 Knowledge presets across Education, Corporate/Legal, Healthcare, Hospitality, Salons, and Retail.
@@ -827,6 +828,16 @@ st.sidebar.divider()
 saved_agents, _ = safe_load(
     client_id="agency_portfolio", memory_type="client_agent", limit=50
 )
+_dedup_agents = []
+_seen_agent_keys = set()
+for _ag_entry in saved_agents:
+    _ag_str = str(_ag_entry).strip()
+    _m_cid = re.search(r"client_id:\s*([a-zA-Z0-9_-]+)", _ag_str)
+    _ag_key = _m_cid.group(1).lower() if _m_cid else _ag_str.lower()
+    if _ag_key and _ag_key not in _seen_agent_keys:
+        _seen_agent_keys.add(_ag_key)
+        _dedup_agents.append(_ag_entry)
+saved_agents = _dedup_agents
 
 known_slugs = [DEFAULT_CLIENT_ID]
 for entry in saved_agents:
