@@ -1,4 +1,5 @@
-# Version: 3.9.0 (2026-12-25)
+# Version: 3.9.1 (2026-12-25)
+# - Reframed Step 2 services field as 'Offerings, Fees & Operating Hours' with universal institutional examples.
 # - Added Custom Institutional Brand Color picker and live accent swatch preview in Step 2.
 # - Reframed Step 1 around universal institutional general booking presets and added tenant-configurable Receipt Code Prefix (with automatic institution initials fallback).
 # - Added zero-dependency Printable Shop Counter QR Code Poster generator inside client Owner Portals (?staff=1).
@@ -4872,14 +4873,14 @@ with tab_factory:
     with col2:
         biz_services = st.text_area(
             (
-                "Data Focus & KPIs (or Services & Hours):"
+                "Data Focus & KPIs (or Offerings & Hours):"
                 if is_chart_mode
-                else "Services, Prices & Hours:"
+                else "Offerings, Fees & Operating Hours:"
             ),
             placeholder=(
                 "Track daily sales revenue, top-selling products, branch performance, and monthly profit trends."
                 if is_chart_mode
-                else "Teeth cleaning (GHS 300), Checkup (GHS 150), Open Mon-Sat 8am-5pm"
+                else "Consultation / Session (GHS 150), Admissions / Booking (Free), Open Mon–Sat 8:00 AM – 5:00 PM"
             ),
             height=90,
             max_chars=MAX_SERVICES_CHARS,
