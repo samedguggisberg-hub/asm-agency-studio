@@ -1,4 +1,5 @@
-# Version: 3.9.1 (2026-12-25)
+# Version: 3.9.2 (2026-12-25)
+# - Standardized all active form labels, AI prompts, and Tab 2 Knowledge presets across Education, Corporate/Legal, Healthcare, Hospitality, Salons, and Retail.
 # - Reframed Step 2 services field as 'Offerings, Fees & Operating Hours' with universal institutional examples.
 # - Added Custom Institutional Brand Color picker and live accent swatch preview in Step 2.
 # - Reframed Step 1 around universal institutional general booking presets and added tenant-configurable Receipt Code Prefix (with automatic institution initials fallback).
@@ -3039,7 +3040,7 @@ def ask_concierge(messages, live_updates):
     system_prompt = (
         f"CRITICAL LANGUAGE INSTRUCTION: {_lang_directive}\n"
         f"You are the friendly, professional AI concierge for {BUSINESS_NAME} ({INDUSTRY}) in {LOCATION}.\n"
-        f"Services, Prices & Hours:\n{SERVICES_INFO}\n\n"
+        f"Offerings, Fees & Operating Hours:\n{SERVICES_INFO}\n\n"
         f"Live Business Updates & FAQs:\n{updates_block}\n\n"
         f"Primary Goal: {CONVERSION_GOAL}. Answer directly using only the prices and details above, "
         "and encourage visitors to use the booking form on the right to lock in their slot.\n"
@@ -3785,7 +3786,7 @@ def ask_concierge(messages, live_updates):
     system_prompt = (
         f"CRITICAL LANGUAGE INSTRUCTION: {_lang_directive}\n"
         f"You are the friendly, professional AI concierge for {BUSINESS_NAME} ({INDUSTRY}) in {LOCATION}.\n"
-        f"Services, Prices & Hours:\n{SERVICES_INFO}\n\n"
+        f"Offerings, Fees & Operating Hours:\n{SERVICES_INFO}\n\n"
         f"Live Business Updates & FAQs:\n{updates_block}\n\n"
         f"Primary Goal: {CONVERSION_GOAL}. Answer directly using only the prices and details above, "
         "and encourage visitors to use the booking form on the right to lock in their slot.\n"
@@ -4795,20 +4796,20 @@ with tab_factory:
     col1, col2 = st.columns(2)
     with col1:
         biz_name = st.text_input(
-            "Client Business Name:",
+            "Institution / Organization Name:",
             placeholder=(
-                "e.g. Kumasi Pharmacy Sales Analytics"
+                "e.g. Kumasi Enterprise Sales & BI"
                 if is_chart_mode
-                else "e.g. Kumasi Dental Care"
+                else "e.g. KsTU Admissions Office or Kumasi Dental Care"
             ),
             max_chars=MAX_NAME_CHARS,
         )
         biz_industry = st.text_input(
-            "Industry:",
+            "Sector / Institution Type:",
             placeholder=(
-                "e.g. Retail & Inventory BI"
+                "e.g. Retail, Finance & Operations BI"
                 if is_chart_mode
-                else "e.g. Healthcare / Dental Clinic"
+                else "e.g. Education, Healthcare, Legal, Hospitality, or Retail"
             ),
             max_chars=MAX_NAME_CHARS,
         )
@@ -5097,14 +5098,17 @@ with tab_learn:
         "Teach new FAQs, updated prices, or winning sales pitches here. Changes sync "
         "immediately to Supabase, local MySQL, and Google Sheets."
     )
-    with st.expander("⚡ Quick-Start Industry FAQ Templates (Copy & Paste)", expanded=False):
-        st.caption("Pick an industry template to quickly populate FAQs, pricing, and operating hours:")
-        _ind_pick = st.selectbox("Industry Preset:", ["Pharmacy / Clinic (Ghana)", "Retail & MoMo Shop (Ghana)", "Salon / Service Booking"], key="kb_industry_preset")
+    with st.expander("⚡ Quick-Start Institutional FAQ Templates (Copy & Paste)", expanded=False):
+        st.caption("Pick a sector template to quickly populate offerings, fees, and operating hours:")
         _presets = {
-            "Pharmacy / Clinic (Ghana)": "- Prescription Refill & OTC Medicine — From GHS 20\n- BP & Malaria Rapid Check — GHS 35\n- Same-Day Local Rider Delivery — GHS 25\n- Hours: Mon–Sat, 8:00 AM – 9:00 PM",
-            "Retail & MoMo Shop (Ghana)": "- MTN MoMo, Telecel Cash & AirtelTigo Cash Deposits/Withdrawals\n- Wholesale & Retail Orders with Same-Day Delivery\n- Paystack & Bank Transfer Accepted\n- Hours: Mon–Sat, 7:30 AM – 8:30 PM",
-            "Salon / Service Booking": "- Express Appointment Booking (Deposit via MoMo/Card)\n- Home Service Available on Request\n- Hours: Tue–Sun, 9:00 AM – 7:00 PM",
+            "Education / School / University": "- Admissions & Registry Inquiry — Free Walk-In / Virtual Slot\n- Transcript & Verification Request — GHS 50 (48-Hour Processing)\n- Short Courses & Executive Training — Fees on Request\n- Office Hours: Mon–Fri, 8:00 AM – 5:00 PM",
+            "Corporate / Legal / Consulting Office": "- Initial Strategy / Legal Consultation (45 Mins) — GHS 250\n- Document Review & Contract Drafting — From GHS 400\n- Virtual (Zoom/Meet) & In-Person Appointments Available\n- Hours: Mon–Fri, 8:30 AM – 5:30 PM",
+            "Healthcare / Dental / Pharmacy Clinic": "- General Consultation & Checkup — GHS 150\n- Prescription Refill & Rapid Lab Diagnostics — From GHS 35\n- Same-Day Local Rider Delivery — GHS 25\n- Hours: Mon–Sat, 8:00 AM – 9:00 PM",
+            "Hotel / Hospitality & Event Venue": "- Standard & Executive Rooms — From GHS 450 / Night (Breakfast Included)\n- Conference Hall & Event Space Booking — Half-Day / Full-Day Rates\n- Airport / City Pickup Available on Request\n- Front Desk: Open 24/7",
+            "Salon / Spa & Wellness Booking": "- Express Appointment Booking (Hair, Nails, Facial & Massage)\n- Bridal & Home-Service Packages Available on Request\n- Hours: Tue–Sun, 9:00 AM – 7:00 PM",
+            "Retail & MoMo Merchant (Ghana)": "- MTN MoMo, Telecel Cash & AirtelTigo Money Cash-In / Cash-Out\n- Wholesale & Retail Orders with Same-Day Local Delivery\n- Hours: Mon–Sat, 7:30 AM – 8:30 PM",
         }
+        _ind_pick = st.selectbox("Sector / Institution Preset:", list(_presets.keys()), key="kb_industry_preset")
         st.code(_presets[_ind_pick], language="text")
 
     flash = st.session_state.pop("memory_flash", None)
@@ -5124,7 +5128,7 @@ with tab_learn:
     mem_type = mem_type_map[mem_type_label]
     new_memory_text = st.text_area(
         "Enter knowledge, FAQ, price update, or winning pitch:",
-        placeholder="e.g. Weekend consultation fee is now GHS 200. Free follow-up within 7 days.",
+        placeholder="e.g. Admissions & office consultations run Mon–Fri 8:00 AM – 5:00 PM. Bring a valid ID card.",
         height=110,
         max_chars=MAX_MEMORY_CHARS,
     )
