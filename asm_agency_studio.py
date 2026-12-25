@@ -1,4 +1,5 @@
-# Version: 3.9.3 (2026-12-25)
+# Version: 4.0.0 (2026-12-25)
+# - Standardized Tabs 2 (Knowledge), 3 (Logic), and 4 (Clients & Leads) with universal institutional presets, 1-click preset loaders, and deduplicated lead rendering.
 # - Removed 1,876 lines of dead commented-out legacy templates for faster startup and cleaner maintainability.
 # - Standardized all active form labels, AI prompts, and Tab 2 Knowledge presets across Education, Corporate/Legal, Healthcare, Hospitality, Salons, and Retail.
 # - Reframed Step 2 services field as 'Offerings, Fees & Operating Hours' with universal institutional examples.
@@ -3235,27 +3236,32 @@ with tab_learn:
         }
         _ind_pick = st.selectbox("Sector / Institution Preset:", list(_presets.keys()), key="kb_industry_preset")
         st.code(_presets[_ind_pick], language="text")
+        if st.button("📋 Load Preset Into Editor Below", key="load_kb_preset_btn"):
+            st.session_state["kb_memory_editor_val"] = _presets[_ind_pick]
+            st.toast(f"Loaded {_ind_pick} preset into editor.")
 
     flash = st.session_state.pop("memory_flash", None)
     if flash:
         getattr(st, flash[0])(flash[1])
 
     mem_type_map = {
-        "FAQ or Price Update (Public Chatbot)": "faq_or_price_update",
-        "Winning Sales Pitch (Private)": "winning_pitch",
-        "Objection Handler (Private)": "objection_handler",
+        "FAQ, Policy or Fee Update (Public Front Desk)": "faq_or_price_update",
+        "Institutional Overview / Pitch (Private)": "winning_pitch",
+        "Objection & Escalation Guide (Private)": "objection_handler",
     }
     mem_type_label = st.selectbox(
-        "Memory Category:",
+        "Knowledge Category:",
         list(mem_type_map.keys()),
-        help="Only 'FAQ or Price Update' is shown to a client's public chatbot. The other two stay private.",
+        help="Only 'FAQ, Policy or Fee Update' is shown to a client's public concierge. The other two stay private.",
     )
     mem_type = mem_type_map[mem_type_label]
     new_memory_text = st.text_area(
-        "Enter knowledge, FAQ, price update, or winning pitch:",
+        "Enter institutional FAQ, policy, fee update, or internal note:",
+        value=st.session_state.get("kb_memory_editor_val", ""),
         placeholder="e.g. Admissions & office consultations run Mon–Fri 8:00 AM – 5:00 PM. Bring a valid ID card.",
         height=110,
         max_chars=MAX_MEMORY_CHARS,
+        key="kb_memory_editor_box",
     )
     if st.button("💾 Sync to Cloud & Local Memory", key="save_shared_mem_btn"):
         if not new_memory_text.strip():
@@ -3269,6 +3275,7 @@ with tab_learn:
             )
             if saved:
                 st.session_state["agency_storage_runtime"] = str(backends)
+                st.session_state.pop("kb_memory_editor_val", None)
                 st.session_state["memory_flash"] = (
                     "success",
                     f"✅ Saved & synced to: {backends}",
@@ -3304,14 +3311,22 @@ with tab_learn:
 
 
 with tab_upgrade:
-    st.subheader("🧩 Custom Feature & Workflow Generator")
+    st.subheader("🧩 Custom Institutional Workflow Generator")
     st.caption(
-        "Describe a custom workflow or automation for this client. Uses their saved business knowledge and "
+        "Describe a custom workflow or automation for this institution. Uses their saved knowledge and "
         "verifies valid Python syntax automatically without running unreviewed code."
     )
+    _wf_presets = {
+        "— Custom Prompt (Type Below) —": "",
+        "📅 Daily Booking & Attendance Digest": "Write a Python function that summarizes today's lead_log bookings from cloud_memory and formats a clean WhatsApp/email closing digest for management.",
+        "🧾 Receipt Code & Intake Validator": "Write a Python function that validates a booking receipt code (e.g. KCP-2026-4821) against stored lead_log entries and returns the visitor's appointment status.",
+        "📊 Monthly Fee & Volume Summary": "Write a Python function that groups bookings by service/department and outputs a clean CSV summary table.",
+    }
+    _wf_pick = st.selectbox("Quick-Start Workflow Template:", list(_wf_presets.keys()), key="logic_wf_preset")
     upgrade_request = st.text_area(
-        "What new feature or helper function should the agent write?",
-        placeholder="e.g. Write a Python function that summarizes all lead_log entries from cloud_memory for a client and formats a WhatsApp daily report.",
+        "What new workflow or helper function should the agent write?",
+        value=_wf_presets[_wf_pick],
+        placeholder="e.g. Write a Python function that summarizes all lead_log entries from cloud_memory and formats a daily closing report.",
         height=100,
         max_chars=MAX_UPGRADE_CHARS,
     )
@@ -3372,8 +3387,8 @@ with tab_upgrade:
 
 with tab_portfolio:
     st.subheader("📊 Agency Client Roster & Live Lead Inspector")
-    with st.expander("🚀 Client Demo Pitch & Instant Share Links (Ready to Copy)", expanded=False):
-        st.caption("Share these live links with pharmacy, clinic, or retail prospects in Ghana:")
+    with st.expander("🚀 Institutional Demo Pitch & Instant Share Links (Ready to Copy)", expanded=False):
+        st.caption("Share these live links with schools, clinics, offices, hotels, salons & retail prospects:")
         st.code("Explore our live AI Storefront & Templates: https://samedguggisberg-hub.github.io/asm-digpro-store/\nOfficial Selar Checkout Store: https://selar.com/m/M_Abdul_Somed\nPharmacy AI Concierge & Owner Portal Demo (Visitor Demo PIN: 2026) — available inside this Studio!", language="text")
     st.caption(
         "Monitor every client agent you have built and inspect incoming leads across any client workspace."
@@ -3406,9 +3421,9 @@ with tab_portfolio:
             st.info("No client agents logged yet. Build your first one in Tab 1!")
 
         st.divider()
-        with st.expander("📄 1-Click Client Proposal & Quote Generator", expanded=False):
-            _p_client = st.text_input("Prospect / Business Name:", placeholder="e.g. Sreve Alangora", key="prop_client_name")
-            _p_pkg = st.selectbox("Package Tier:", [f"Starter AI Concierge Setup — {format_ghs_usd_tier(350)}", f"Pro Business Suite Setup (Concierge + Sales BI) — {format_ghs_usd_tier(650)}"], key="prop_pkg_tier")
+        with st.expander("📄 1-Click Institutional Proposal & Quote Generator", expanded=False):
+            _p_client = st.text_input("Institution / Organization Name:", placeholder="e.g. Kumasi Technical Institute or Adum Dental Care", key="prop_client_name")
+            _p_pkg = st.selectbox("Package Tier:", [f"General Booking & Concierge Setup — {format_ghs_usd_tier(350)}", f"Full Institutional Suite (Booking + Staff Portal + BI + QR Poster) — {format_ghs_usd_tier(650)}"], key="prop_pkg_tier")
             if _p_client.strip():
                 _contact_phone = _read_secret("AGENCY_CONTACT_WHATSAPP")
                 _contact_email = _read_secret("AGENCY_CONTACT_EMAIL")
@@ -3426,15 +3441,15 @@ with tab_portfolio:
                     else "To Start: Contact ASM DigPro through your established channel."
                 )
                 _prop_txt = (
-                    f"PROPOSAL: CUSTOM AI SYSTEM FOR {_p_client.strip().upper()}\n"
+                    f"PROPOSAL: CUSTOM AI FRONT-DESK & BOOKING SYSTEM FOR {_p_client.strip().upper()}\n"
                     f"{_prepared_by}\n"
                     f"Selected Package: {_p_pkg}\n"
-                    f"Live Demo: https://streamlit.app (configure the owner PIN in deployment secrets)\n\n"
+                    f"Live Demo: https://streamlit.app (staff PIN configured in deployment secrets)\n\n"
                     f"Included Deliverables (48-Hour Turnaround):\n"
-                    f"1. 24/7 AI Concierge trained on your exact services, prices & hours\n"
+                    f"1. 24/7 AI Front Desk trained on your exact offerings, fees & operating hours\n"
                     f"2. Automatic Local Ghanaian (Twi, Ga, Fante, Pidgin) & Global Language Detection\n"
-                    f"3. Interactive Order Cart & 1-Click WhatsApp Checkout Handoff\n"
-                    f"4. PIN-Protected Receptionist & Owner Portal with Cloud Sync & CSV Export\n\n"
+                    f"3. Instant Appointment Booking with Custom Receipt Code, Calendar & WhatsApp Handoff\n"
+                    f"4. PIN-Protected Staff Portal (?staff=1) with Printable Counter QR Poster & CSV Export\n\n"
                     f"{_start_line}"
                 )
                 st.text_area("Ready-to-Copy Proposal:", value=_prop_txt, height=210, key="prop_preview_box")
@@ -3478,7 +3493,6 @@ with tab_portfolio:
                 channel_counts[ch] = channel_counts.get(ch, 0) + 1
             st.markdown("##### 📈 Channel ROI & Lead Attribution")
             st.bar_chart(channel_counts, width="stretch")
-        if client_leads:
             for l_idx, lead_item in enumerate(client_leads, start=1):
                 with st.container(border=True):
                     _lc1, _lc2 = st.columns([3, 1.2])
