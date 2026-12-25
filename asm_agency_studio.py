@@ -1,4 +1,5 @@
-# Version: 3.8.0 (2026-12-25)
+# Version: 3.9.0 (2026-12-25)
+# - Added Custom Institutional Brand Color picker and live accent swatch preview in Step 2.
 # - Reframed Step 1 around universal institutional general booking presets and added tenant-configurable Receipt Code Prefix (with automatic institution initials fallback).
 # - Added zero-dependency Printable Shop Counter QR Code Poster generator inside client Owner Portals (?staff=1).
 # - Added unique Order/Booking Receipt Reference (ASM-YYYY-XXXX) in global_booking.py and 1-click WhatsApp Daily Closing Summary in Owner Portals.
@@ -4826,7 +4827,16 @@ with tab_factory:
                     "Royal Purple (#6d28d9)",
                     "Luxury Amber (#b45309)",
                     "Emerald Green (#059669)",
+                    "🎨 Custom Institutional Color...",
                 ],
+            )
+            if "Custom Institutional Color" in brand_theme:
+                selected_accent_hex = st.color_picker("Pick Institution Brand Color:", value="#0d9488", key="custom_brand_hex")
+            else:
+                selected_accent_hex = re.search(r"#[0-9a-fA-F]{6}", brand_theme).group(0)
+            st.markdown(
+                f'<div style="height:8px;border-radius:999px;background:linear-gradient(90deg,{selected_accent_hex},#0f172a);margin-top:-6px;margin-bottom:8px;" title="Live Brand Accent Preview: {selected_accent_hex}"></div>',
+                unsafe_allow_html=True,
             )
         with c_pin:
             st.session_state.setdefault(
@@ -4954,7 +4964,7 @@ with tab_factory:
             )
             template_code = code
 
-            accent_hex = re.search(r"#[0-9a-fA-F]{6}", brand_theme).group(0)
+            accent_hex = selected_accent_hex
             clean_pin = (staff_pin_input or "").strip()
             staff_salt = pysecrets.token_hex(8)
             result["staff_pin"] = clean_pin
