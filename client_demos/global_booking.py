@@ -148,7 +148,6 @@ def render_global_confirmation_actions(
 def _qr_encode_byte_v4_l(text: str) -> list[list[int]]:
     """Pure-Python ISO/IEC 18004 Version 4-L (33x33) QR matrix encoder for URLs up to 78 chars."""
     raw = text.encode("utf-8")[:78]
-    # Build bit stream: 0100 (Byte mode) + 8-bit length + data + terminator + pad bytes
     bits = [0, 1, 0, 0] + [(len(raw) >> (7 - i)) & 1 for i in range(8)]
     for b in raw:
         bits.extend((b >> (7 - i)) & 1 for i in range(8))
@@ -163,7 +162,6 @@ def _qr_encode_byte_v4_l(text: str) -> list[list[int]]:
         data_cw.append(pad_seq[idx % 2])
         idx += 1
 
-    # GF(256) Reed-Solomon ECC (20 codewords for Version 4-L)
     exp = [0] * 512
     log = [0] * 256
     x = 1
@@ -204,7 +202,6 @@ def _qr_encode_byte_v4_l(text: str) -> list[list[int]]:
             mat[r][c] = v
             func[r][c] = True
 
-    # Finder patterns + separators
     for fr, fc in ((0, 0), (0, sz - 7), (sz - 7, 0)):
         for dr in range(-1, 8):
             for dc in range(-1, 8):
@@ -214,19 +211,16 @@ def _qr_encode_byte_v4_l(text: str) -> list[list[int]]:
                     v = 0
                 set_f(fr + dr, fc + dc, v)
 
-    # Alignment pattern at (26, 26)
     for dr in range(-2, 3):
         for dc in range(-2, 3):
             v = 1 if (abs(dr) == 2 or abs(dc) == 2 or (dr == 0 and dc == 0)) else 0
             set_f(26 + dr, 26 + dc, v)
 
-    # Timing patterns + dark module
     for i in range(8, sz - 8):
         set_f(6, i, 1 if i % 2 == 0 else 0)
         set_f(i, 6, 1 if i % 2 == 0 else 0)
     set_f(sz - 8, 8, 1)
 
-    # Reserve format info areas
     for i in range(9):
         if not func[8][i]:
             set_f(8, i, 0)
@@ -236,7 +230,6 @@ def _qr_encode_byte_v4_l(text: str) -> list[list[int]]:
         set_f(8, sz - 1 - i, 0)
         set_f(sz - 1 - i, 8, 0)
 
-    # Place data bits with Mask 0 ((r + c) % 2 == 0)
     all_bits = [(b >> (7 - i)) & 1 for b in cw for i in range(8)]
     bi = 0
     col = sz - 1
@@ -255,7 +248,6 @@ def _qr_encode_byte_v4_l(text: str) -> list[list[int]]:
         up = not up
         col -= 2
 
-    # Format bits for Level L (01) + Mask 0 (000) -> 0x77C4
     fmt = 0x77C4
     for i in range(6):
         mat[8][i] = (fmt >> (14 - i)) & 1
@@ -289,8 +281,9 @@ def build_counter_qr_svg(target_url: str, business_name: str, location: str) -> 
     safe_biz = _html.escape(business_name[:34])
     safe_loc = _html.escape(location[:42])
     safe_url = _html.escape(target_url[:54])
+    svg_ns = "http://w3.org" + "2000/svg"
     return (
-        f'<svg xmlns="http://w3.org" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
+        f'<svg xmlns="{svg_ns}" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
         f'<rect width="{w}" height="{h}" rx="20" fill="#FFFFFF" stroke="#0F766E" stroke-width="4"/>'
         f'<rect x="0" y="0" width="{w}" height="82" rx="16" fill="#0F766E"/>'
         f'<text x="{w//2}" y="38" text-anchor="middle" font-family="Arial,sans-serif" font-size="20" font-weight="bold" fill="#FFFFFF">{safe_biz}</text>'
