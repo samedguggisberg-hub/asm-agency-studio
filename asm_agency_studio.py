@@ -1,4 +1,5 @@
-# Version: 4.0.1 (2026-12-25)
+# Version: 4.0.2 (2026-12-25)
+# - Replaced hardcoded 'Remove Old Test Agents (Keep Kumasi Demo)' button with individual per-client Remove buttons in Built Client Portfolio.
 # - Deduplicated Built Client Portfolio entries by client_id so repeated builds never create duplicate cards.
 # - Standardized Tabs 2 (Knowledge), 3 (Logic), and 4 (Clients & Leads) with universal institutional presets, 1-click preset loaders, and deduplicated lead rendering.
 # - Removed 1,876 lines of dead commented-out legacy templates for faster startup and cleaner maintainability.
@@ -3408,26 +3409,18 @@ with tab_portfolio:
     col_roster, col_leads = st.columns([1, 1.3])
     with col_roster:
         st.markdown("#### 🏢 Built Client Portfolio")
-        if len(saved_agents) > 1 and st.button("🧹 Remove Old Test Agents (Keep Kumasi Demo)", key="purge_old_test_agents"):
-            try:
-                import requests as _req
-                _u = _read_secret("SUPABASE_URL").rstrip("/")
-                _k = _read_secret("SUPABASE_KEY").strip()
-                _h = {"apikey": _k, "Content-Type": "application/json"}
-                if _k.startswith("e" + "yJ"):
-                    _h["Authorization"] = f"Bearer {_k}"
-                _rows = _req.get(f"{_u}/rest/v1/agent_memory", headers=_h, params={"select": "id,content", "client_id": "eq.agency_portfolio", "memory_type": "eq.client_agent", "limit": 100}, timeout=12).json()
-                for _r in _rows:
-                    _c = str(_r.get("content", "")).lower()
-                    if "kumasi_care_pharmacy_mart" not in _c and "kumasi care pharmacy" not in _c:
-                        _req.delete(f"{_u}/rest/v1/agent_memory", headers=_h, params={"id": f"eq.{_r['id']}"}, timeout=12)
-                st.rerun()
-            except Exception as _exc:
-                st.error(f"Cleanup failed: {_exc}")
         if saved_agents:
             for idx, agent_rec in enumerate(saved_agents, start=1):
+                _ag_str = str(agent_rec)
                 with st.container(border=True):
-                    st.markdown(f"**#{idx}** — {agent_rec}")
+                    _rc1, _rc2 = st.columns([4.4, 1.2], vertical_alignment="center")
+                    with _rc1:
+                        st.markdown(f"**#{idx}** — {_ag_str}")
+                    with _rc2:
+                        if st.button("🗑️ Remove", key=f"del_roster_agent_{idx}", width="stretch"):
+                            _del_ok, _del_msg = cloud_memory.delete_shared_memory("agency_portfolio", _ag_str)
+                            st.toast(f"🗑️ {_del_msg}" if _del_ok else f"Could not remove: {_del_msg}")
+                            st.rerun()
         else:
             st.info("No client agents logged yet. Build your first one in Tab 1!")
 
