@@ -1,4 +1,5 @@
-# Version: 3.7.0 (2026-12-25)
+# Version: 3.8.0 (2026-12-25)
+# - Reframed Step 1 around universal institutional general booking presets and added tenant-configurable Receipt Code Prefix (with automatic institution initials fallback).
 # - Added zero-dependency Printable Shop Counter QR Code Poster generator inside client Owner Portals (?staff=1).
 # - Added unique Order/Booking Receipt Reference (ASM-YYYY-XXXX) in global_booking.py and 1-click WhatsApp Daily Closing Summary in Owner Portals.
 # - Restricted Sales & KPIs tab to staff/owner view (?staff=1) so public visitors get a clean single-screen AI Concierge.
@@ -917,6 +918,7 @@ st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
 # STAFF_PIN_SALT = __STAFF_PIN_SALT__
 # STAFF_PIN_HASH = __STAFF_PIN_HASH__
 # CLIENT_URL = __CLIENT_URL__
+RECEIPT_PREFIX = __RECEIPT_PREFIX__
 # WHITE_LABEL = __WHITE_LABEL__
 #
 #
@@ -1571,6 +1573,7 @@ st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
 # STAFF_PIN_SALT = __STAFF_PIN_SALT__
 # STAFF_PIN_HASH = __STAFF_PIN_HASH__
 # CLIENT_URL = __CLIENT_URL__
+RECEIPT_PREFIX = __RECEIPT_PREFIX__
 # WHITE_LABEL = __WHITE_LABEL__
 #
 #
@@ -2342,6 +2345,7 @@ st.sidebar.metric("🏢 Built Client Agents", len(saved_agents))
 # STAFF_PIN_SALT = __STAFF_PIN_SALT__
 # STAFF_PIN_HASH = __STAFF_PIN_HASH__
 # CLIENT_URL = __CLIENT_URL__
+RECEIPT_PREFIX = __RECEIPT_PREFIX__
 # WHITE_LABEL = __WHITE_LABEL__
 #
 # def get_secret(name, default=""):
@@ -2808,6 +2812,7 @@ ACCENT_COLOR = __ACCENT_COLOR__
 STAFF_PIN_SALT = __STAFF_PIN_SALT__
 STAFF_PIN_HASH = __STAFF_PIN_HASH__
 CLIENT_URL = __CLIENT_URL__
+RECEIPT_PREFIX = __RECEIPT_PREFIX__
 WHITE_LABEL = __WHITE_LABEL__
 
 
@@ -3384,6 +3389,7 @@ with tab_public:
                         customer_phone=formatted_phone,
                         service_summary=details.strip() or CONVERSION_GOAL,
                         appointment_dt=appt_dt,
+                        receipt_prefix=RECEIPT_PREFIX,
                     )
                 except Exception as error:
                     print(f"Confirmation actions failed: {type(error).__name__}")
@@ -3523,6 +3529,7 @@ ACCENT_COLOR = __ACCENT_COLOR__
 STAFF_PIN_SALT = __STAFF_PIN_SALT__
 STAFF_PIN_HASH = __STAFF_PIN_HASH__
 CLIENT_URL = __CLIENT_URL__
+RECEIPT_PREFIX = __RECEIPT_PREFIX__
 WHITE_LABEL = __WHITE_LABEL__
 
 
@@ -4095,6 +4102,7 @@ with tab_public:
                         customer_phone=formatted_phone,
                         service_summary=details.strip() or CONVERSION_GOAL,
                         appointment_dt=appt_dt,
+                        receipt_prefix=RECEIPT_PREFIX,
                     )
                 except Exception as error:
                     print(f"Confirmation actions failed: {type(error).__name__}")
@@ -4355,6 +4363,7 @@ ACCENT_COLOR = __ACCENT_COLOR__
 STAFF_PIN_SALT = __STAFF_PIN_SALT__
 STAFF_PIN_HASH = __STAFF_PIN_HASH__
 CLIENT_URL = __CLIENT_URL__
+RECEIPT_PREFIX = __RECEIPT_PREFIX__
 WHITE_LABEL = __WHITE_LABEL__
 
 def get_secret(name, default=""):
@@ -4748,11 +4757,11 @@ st.markdown(footer_html, unsafe_allow_html=True)
 
 with tab_factory:
     st.markdown('<div class="asm-step-hdr">Step 1 of 4 — Pick a Template</div>', unsafe_allow_html=True)
-    st.session_state.setdefault("selected_tpl_key", "suite")
+    st.session_state.setdefault("selected_tpl_key", "concierge")
     tpl_specs = [
-        ("suite", "🚀 Full Business Suite", "Client gets a 24/7 AI concierge, WhatsApp order cart, owner portal, and sales dashboard."),
-        ("concierge", "💬 Concierge & Booking", "Client gets a 24/7 multilingual AI assistant that answers FAQs and books appointments."),
-        ("analyst", "📊 Chart & Data Analyst", "Client gets an interactive CSV/Excel dashboard with instant KPIs and AI insights."),
+        ("concierge", "🗓️ General Booking & Concierge", "Universal 24/7 AI front-desk & appointment booking for clinics, schools, offices, hotels, salons & shops."),
+        ("suite", "🏢 Full Institutional Suite", "General booking + 24/7 AI concierge + staff portal (?staff=1) + CSV/Excel KPI analytics & counter QR poster."),
+        ("analyst", "📊 Executive Data & BI Analyst", "Interactive CSV/Excel dashboard with instant KPIs, trend charts, and executive AI insights."),
     ]
     t_cols = st.columns(3)
     for idx, (t_key, t_title, t_line) in enumerate(tpl_specs):
@@ -4831,11 +4840,20 @@ with tab_factory:
                 help="Hidden for security. Click Reveal/Copy after generating to share with your client.",
             )
 
-        client_social_url = st.text_input(
-            "Client Website or Social Link (Optional):",
-            placeholder="https://clientwebsite.com",
-            max_chars=160,
-        )
+        c_web, c_pfx = st.columns([2, 1])
+        with c_web:
+            client_social_url = st.text_input(
+                "Client Website or Social Link (Optional):",
+                placeholder="https://clientwebsite.com",
+                max_chars=160,
+            )
+        with c_pfx:
+            client_receipt_prefix = st.text_input(
+                "Receipt Code Prefix:",
+                placeholder="Auto (e.g. KCP)",
+                max_chars=6,
+                help="2–6 letters shown on customer booking receipts (e.g. KCP-2026-4821). Leave blank to auto-generate from institution initials.",
+            )
         white_label_mode = st.checkbox(
             "🏷️ White-Label Mode (Remove 'Powered by ASM DigPro AI' footer — Pro Upsell)",
             value=False,
@@ -4964,6 +4982,7 @@ with tab_factory:
                 "__STAFF_PIN_SALT__": json.dumps(staff_salt),
                 "__STAFF_PIN_HASH__": json.dumps(hash_pin(clean_pin, staff_salt)),
                 "__CLIENT_URL__": json.dumps(social_url),
+                "__RECEIPT_PREFIX__": json.dumps((client_receipt_prefix or "").strip()),
                 "__WHITE_LABEL__": "True" if white_label_mode else "False",
             }
 
